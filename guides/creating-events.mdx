@@ -1,201 +1,212 @@
 ---
 title: 'Creating Events'
-description: 'Learn how to set up and configure events in TBronirovanie'
+description: 'Learn how to implement event creation in TBronirovanie'
 icon: 'calendar-plus'
 ---
 
 ## Overview
 
-Events are the core entities in TBronirovanie. This guide walks you through creating and configuring events for your ticket booking system.
+This guide shows how to implement event creation functionality in TBronirovanie. The Event class structure is defined, and you'll need to add the implementation.
 
-## Event Model
+<Warning>
+  The Event class is currently a stub with `pass`. This guide describes how to implement it following the clean architecture pattern.
+</Warning>
 
-The `Event` class (src/domian/models/event.py:1) represents a bookable event in the system. Events contain information about performances, concerts, or any ticketed occasion.
+## Event Model Structure
 
-## Creating an Event
+The `Event` class is defined at `src/domian/models/event.py:1`:
+
+```python
+class Event:
+    pass  # Implement event attributes and methods
+```
+
+## Implementation Guide
 
 <Steps>
-  <Step title="Import Required Classes">
-    Start by importing the necessary classes from the domain layer:
+  <Step title="Define Event Attributes">
+    Add attributes to the Event class:
+
+    ```python
+    # src/domian/models/event.py
+    class Event:
+        def __init__(self, event_id, name, date, venue, capacity):
+            self.id = event_id
+            self.name = name
+            self.date = date
+            self.venue = venue
+            self.total_seats = capacity
+            self.available_seats = capacity
+            self.ticket_types = []
+    ```
+
+    <Tip>
+      Initialize `available_seats` equal to `total_seats` for new events.
+    </Tip>
+  </Step>
+
+  <Step title="Add Event Methods">
+    Implement methods for event management:
+
+    ```python
+    class Event:
+        # ... __init__ from previous step ...
+        
+        def add_ticket_type(self, ticket_type, price, quantity):
+            """Add a ticket type to the event."""
+            self.ticket_types.append({
+                "type": ticket_type,
+                "price": price,
+                "quantity": quantity
+            })
+        
+        def reduce_available_seats(self, count):
+            """Reduce available seats when booking."""
+            if self.available_seats >= count:
+                self.available_seats -= count
+                return True
+            return False
+        
+        def is_available(self):
+            """Check if event has available seats."""
+            return self.available_seats > 0
+    ```
+  </Step>
+
+  <Step title="Use Repository for Persistence">
+    Save events using the repository pattern:
 
     ```python
     from src.domian.models.event import Event
     from src.infrastructure.repositories.json_repository import JSONRepository
-    ```
-  </Step>
-
-  <Step title="Initialize Event Instance">
-    Create a new event with basic properties:
-
-    ```python
-    event = Event()
-    event.id = "evt_001"
-    event.name = "Summer Music Festival"
-    event.date = "2026-07-15"
-    event.venue = "Central Park Arena"
-    event.total_seats = 5000
-    event.available_seats = 5000
-    ```
-
-    <Tip>
-      Always initialize `available_seats` to match `total_seats` when creating a new event.
-    </Tip>
-  </Step>
-
-  <Step title="Configure Ticket Types">
-    Set up different ticket categories for your event:
-
-    ```python
-    event.ticket_types = [
-        {"type": "VIP", "price": 150.00, "quantity": 500},
-        {"type": "Standard", "price": 75.00, "quantity": 3000},
-        {"type": "Economy", "price": 35.00, "quantity": 1500}
-    ]
-    ```
-  </Step>
-
-  <Step title="Persist to Repository">
-    Save the event using the repository pattern:
-
-    ```python
+    
+    # Create event
+    event = Event(
+        event_id="evt_001",
+        name="Summer Music Festival",
+        date="2026-07-15",
+        venue="Central Park Arena",
+        capacity=5000
+    )
+    
+    # Add ticket types
+    event.add_ticket_type("VIP", 150.00, 500)
+    event.add_ticket_type("Standard", 75.00, 3000)
+    event.add_ticket_type("Economy", 35.00, 1500)
+    
+    # Save to repository (implement repository.save() first)
     repository = JSONRepository()
-    repository.save(event)
+    repository.save(event, "events.json")
     ```
   </Step>
 </Steps>
 
-## Complete Example
+## Implementation Checklist
 
-Here's a complete example of creating and saving an event:
+Before events work in your system, implement:
+
+- [ ] Event class `__init__` method with all attributes
+- [ ] Event methods: `add_ticket_type()`, `reduce_available_seats()`, `is_available()`
+- [ ] JSONRepository `save()` method for persistence
+- [ ] JSONRepository `load()` method for retrieval
+- [ ] Event validation logic (date validation, capacity checks)
+
+## Integration with Services
+
+Once implemented, integrate with BookingService:
+
+```python
+# In src/domian/services.py
+class BookingService:
+    def check_availability(self, event, requested_seats):
+        # Implement: Check if event has enough seats
+        return event.available_seats >= requested_seats
+    
+    def create_booking(self, user, event, ticket_count):
+        # Implement: Validate and create booking
+        if not self.check_availability(event, ticket_count):
+            from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
+            raise NotEnoughSeatError("Insufficient seats available")
+        
+        # Reduce available seats
+        event.reduce_available_seats(ticket_count)
+        
+        # Create booking object
+        # ...
+```
+
+## Repository Pattern
+
+Implement the repository methods to persist events:
+
+```python
+# In src/infrastructure/repositories/json_repository.py
+import json
+from src.infrastructure.repositories.base_repository import BaseRepository
+
+class JSONRepository(BaseRepository):
+    def save(self, obj, filename):
+        """Save object to JSON file."""
+        with open(filename, 'w') as f:
+            json.dump(obj.__dict__, f, indent=2)
+    
+    def load(self, filename):
+        """Load object from JSON file."""
+        with open(filename, 'r') as f:
+            return json.load(f)
+```
+
+## Example: Complete Event Creation Flow
+
+Here's how the complete flow works after implementation:
 
 ```python
 from src.domian.models.event import Event
 from src.infrastructure.repositories.json_repository import JSONRepository
 
-def create_concert_event():
-    """Create a new concert event with multiple ticket types."""
-    # Initialize event
-    event = Event()
-    event.id = "evt_concert_001"
-    event.name = "Rock Legends Live"
-    event.date = "2026-08-20"
-    event.time = "19:00"
-    event.venue = "Madison Square Garden"
-    event.description = "An unforgettable evening with rock legends"
+def create_and_save_event():
+    # 1. Create event
+    event = Event(
+        event_id="evt_rock_2026",
+        name="Rock Legends Live",
+        date="2026-08-20",
+        venue="Madison Square Garden",
+        capacity=10000
+    )
     
-    # Set capacity
-    event.total_seats = 10000
-    event.available_seats = 10000
+    # 2. Configure ticket types
+    event.add_ticket_type("VIP", 200.00, 1000)
+    event.add_ticket_type("Standard", 100.00, 6000)
+    event.add_ticket_type("Student", 50.00, 3000)
     
-    # Configure ticket types
-    event.ticket_types = [
-        {"type": "VIP", "price": 250.00, "quantity": 1000},
-        {"type": "Standard", "price": 100.00, "quantity": 6000},
-        {"type": "Economy", "price": 50.00, "quantity": 3000}
-    ]
+    # 3. Save to repository
+    repo = JSONRepository()
+    repo.save(event, "events/rock_2026.json")
     
-    # Save to repository
-    repository = JSONRepository()
-    repository.save(event)
-    
-    print(f"Event '{event.name}' created successfully with ID: {event.id}")
+    print(f"Event '{event.name}' created with {event.total_seats} seats")
     return event
-
-# Usage
-if __name__ == "__main__":
-    new_event = create_concert_event()
 ```
 
-## Working with the Facade
-
-The `BookingFacade` (src/interface/facade.py:1) provides a simplified interface for event management:
-
-```python
-from src.interface.facade import BookingFacade
-from src.domian.services import BookingService
-from src.infrastructure.repositories.json_repository import JSONRepository
-
-# Initialize facade
-service = BookingService()
-repository = JSONRepository()
-facade = BookingFacade(service, repository)
-
-# Retrieve all events
-events = facade.get_all_events()
-for event in events:
-    print(f"{event.name} - {event.date}")
-```
-
-## Event Configuration Best Practices
-
-<CardGroup cols={2}>
-  <Card title="Unique IDs" icon="fingerprint">
-    Always use unique, descriptive IDs for events (e.g., `evt_concert_001`, `evt_theater_20260815`)
-  </Card>
-  
-  <Card title="Seat Management" icon="chair">
-    Ensure `available_seats` is properly initialized and never exceeds `total_seats`
-  </Card>
-  
-  <Card title="Ticket Types" icon="ticket">
-    Define at least one ticket type; multiple types enable flexible pricing strategies
-  </Card>
-  
-  <Card title="Validation" icon="check">
-    Validate date formats and ensure event dates are in the future
-  </Card>
-</CardGroup>
-
-<Warning>
-  The sum of all ticket type quantities should equal the total number of seats to prevent booking conflicts.
-</Warning>
-
-## Advanced Event Configuration
-
-### Adding Event Metadata
-
-```python
-event = Event()
-event.id = "evt_theater_001"
-event.name = "Shakespeare in the Park"
-event.date = "2026-09-10"
-
-# Add rich metadata
-event.metadata = {
-    "category": "Theater",
-    "duration": "180 minutes",
-    "age_rating": "PG-13",
-    "language": "English",
-    "performers": ["John Doe", "Jane Smith"]
-}
-```
-
-### Updating Events
-
-```python
-from src.infrastructure.repositories.json_repository import JSONRepository
-
-repository = JSONRepository()
-
-# Load existing event
-event = repository.load("evt_001")
-
-# Update properties
-event.available_seats -= 100  # Seats were booked
-event.ticket_types[0]["quantity"] -= 50  # VIP tickets sold
-
-# Save changes
-repository.save(event)
-```
-
-## Related Resources
+## Next Steps
 
 <CardGroup cols={2}>
   <Card title="Booking Tickets" icon="ticket" href="/guides/booking-tickets">
-    Learn how to book tickets for events
+    Learn how to implement ticket booking
   </Card>
   
-  <Card title="Error Handling" icon="triangle-exclamation" href="/guides/error-handling">
-    Handle booking errors and edge cases
+  <Card title="Event Management" icon="calendar" href="/concepts/event-management">
+    Understand event lifecycle concepts
+  </Card>
+  
+  <Card title="Repository Pattern" icon="database" href="/api/repositories">
+    Explore repository implementation
+  </Card>
+  
+  <Card title="Domain Models" icon="cube" href="/api/models">
+    Review all domain model structures
   </Card>
 </CardGroup>
+
+<Info>
+  Remember: The skeleton provides the structure. Implement the classes following these patterns to build a working event management system.
+</Info>

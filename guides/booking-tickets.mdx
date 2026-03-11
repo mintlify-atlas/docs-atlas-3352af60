@@ -1,389 +1,311 @@
 ---
 title: 'Booking Tickets'
-description: 'Complete workflow for checking availability and booking tickets in TBronirovanie'
+description: 'Learn how to implement the ticket booking workflow in TBronirovanie'
 icon: 'ticket'
 ---
 
 ## Overview
 
-This guide covers the complete ticket booking workflow, from checking availability to creating and confirming bookings in TBronirovanie.
+This guide explains how to implement the complete ticket booking workflow in TBronirovanie, from checking availability to creating confirmed bookings.
+
+<Warning>
+  TBronirovanie is a skeleton project. All classes are stubs that require implementation. This guide shows the intended design and implementation approach.
+</Warning>
 
 ## Booking Workflow
 
-The booking process involves three main components:
-- **BookingService** (src/domian/services.py:1) - Core booking logic
-- **BookingFacade** (src/interface/facade.py:1) - Simplified interface
-- **TicketFactory** (src/domian/factories.py:1) - Ticket creation
+The booking process involves these components:
 
-## Step-by-Step Booking Process
+1. **User** - Verified user making the booking
+2. **Event** - Event with available tickets
+3. **Ticket** - Ticket created via TicketFactory
+4. **Booking** - Final booking record
+5. **BookingService** - Business logic coordinator
+
+## Implementation Guide
 
 <Steps>
-  <Step title="Check Event Availability">
-    Before booking, verify that seats are available:
+  <Step title="Implement User Verification">
+    Add verification attributes to the User class:
 
     ```python
-    from src.domian.services import BookingService
-    from src.infrastructure.repositories.json_repository import JSONRepository
-
-    service = BookingService()
-    repository = JSONRepository()
-
-    event_id = "evt_001"
-    requested_seats = 2
-    ticket_type = "Standard"
-
-    # Check availability
-    is_available = service.check_availability(
-        event_id=event_id,
-        seats=requested_seats,
-        ticket_type=ticket_type
-    )
-
-    if is_available:
-        print(f"{requested_seats} {ticket_type} seats available")
-    else:
-        print("Not enough seats available")
+    # src/domian/models/user.py
+    class User:
+        def __init__(self, name, passport, address):
+            self.name = name
+            self.passport = passport
+            self.address = address
+            self.verified = False  # Set via verification process
+        
+        def verify(self):
+            """Mark user as verified after validation."""
+            # Add verification logic (passport check, etc.)
+            self.verified = True
     ```
   </Step>
 
-  <Step title="Create Ticket Objects">
-    Use the TicketFactory to create ticket instances:
+  <Step title="Implement UserBuilder Pattern">
+    Complete the UserBuilder for fluent user construction:
 
     ```python
-    from src.domian.factories import TicketFactory
-
-    factory = TicketFactory()
-    tickets = []
-
-    for i in range(requested_seats):
-        ticket = factory.create_ticket(
-            event_id=event_id,
-            ticket_type=ticket_type,
-            seat_number=f"A{i+1}",
-            price=75.00
-        )
-        tickets.append(ticket)
+    # src/domian/builders.py
+    class UserBuilder:
+        def __init__(self):
+            self._name = None
+            self._passport = None
+            self._address = None
+        
+        def set_name(self, name):
+            self._name = name
+            return self  # Return self for method chaining
+        
+        def set_passport(self, passport):
+            self._passport = passport
+            return self
+        
+        def set_adress(self, address):  # Note: typo in original
+            self._address = address
+            return self
+        
+        def build(self):
+            from src.domian.models.user import User
+            user = User(self._name, self._passport, self._address)
+            return user
     ```
-
-    <Tip>
-      The TicketFactory ensures consistent ticket creation and handles ID generation automatically.
-    </Tip>
   </Step>
 
-  <Step title="Build User Profile">
-    Create or retrieve the user making the booking:
+  <Step title="Implement TicketFactory">
+    Create tickets using the factory pattern:
 
     ```python
-    from src.domian.builders import UserBuilder
-
-    # Build user with required information
-    user_builder = UserBuilder()
-    user = (user_builder
-        .set_name("John Doe")
-        .set_passport("AB123456")
-        .set_adress("123 Main St, New York, NY")
-        .build())
+    # src/domian/factories.py
+    class TicketFactory:
+        @staticmethod
+        def create_ticket(ticket_type, event, price):
+            from src.domian.models.ticket import Ticket
+            
+            valid_types = ["VIP", "Standard", "Student", "Senior"]
+            if ticket_type not in valid_types:
+                from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+                raise InvalidTicketTypeError(f"Invalid type: {ticket_type}")
+            
+            # Create ticket (implement Ticket class first)
+            ticket = Ticket()
+            ticket.type = ticket_type
+            ticket.event_id = event.id
+            ticket.price = price
+            return ticket
     ```
-
-    <Warning>
-      Users must be verified before booking. Unverified users will trigger a `UserUnverifiedError`.
-    </Warning>
   </Step>
 
-  <Step title="Create Booking">
-    Finalize the booking through the service:
+  <Step title="Implement BookingService Logic">
+    Add the core booking business logic:
 
     ```python
-    from src.domian.models.booking import Booking
-
-    booking = service.create_booking(
-        user=user,
-        event_id=event_id,
-        tickets=tickets
-    )
-
-    print(f"Booking created: {booking.id}")
-    print(f"Total amount: ${booking.total_amount}")
+    # src/domian/services.py
+    class BookingService:
+        def check_availability(self, event, requested_seats):
+            """Check if enough seats are available."""
+            return event.available_seats >= requested_seats
+        
+        def create_booking(self, user, event, ticket_count, ticket_type):
+            """Create a new booking with validation."""
+            from src.domian.exceptions.user_unverified_error import UserUnverifiedError
+            from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
+            from src.domian.models.booking import Booking
+            
+            # Validate user
+            if not user.verified:
+                raise UserUnverifiedError("User must be verified to book")
+            
+            # Check availability
+            if not self.check_availability(event, ticket_count):
+                raise NotEnoughSeatError("Not enough seats available")
+            
+            # Create tickets
+            from src.domian.factories import TicketFactory
+            tickets = []
+            for _ in range(ticket_count):
+                ticket = TicketFactory.create_ticket(
+                    ticket_type, event, price=100.00  # Get price from event
+                )
+                tickets.append(ticket)
+            
+            # Create booking
+            booking = Booking()
+            booking.user = user
+            booking.event = event
+            booking.tickets = tickets
+            booking.status = "confirmed"
+            
+            # Update event availability
+            event.available_seats -= ticket_count
+            
+            return booking
+        
+        def cancel_booking(self, booking, event):
+            """Cancel an existing booking."""
+            booking.status = "cancelled"
+            event.available_seats += len(booking.tickets)
     ```
   </Step>
 </Steps>
 
 ## Complete Booking Example
 
-Here's a full implementation of the booking workflow:
+Here's the complete workflow after implementation:
 
-<CodeGroup>
-
-```python booking_workflow.py
-from src.domian.services import BookingService
-from src.domian.factories import TicketFactory
+```python
 from src.domian.builders import UserBuilder
-from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
-from src.domian.exceptions.user_unverified_error import UserUnverifiedError
-from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+from src.domian.services import BookingService
+from src.domian.models.event import Event
 from src.infrastructure.repositories.json_repository import JSONRepository
 
-def book_tickets(event_id, ticket_type, quantity, user_info):
-    """
-    Complete ticket booking workflow with error handling.
+def book_tickets_example():
+    # 1. Create and verify user
+    user = (UserBuilder()
+        .set_name("Alice Smith")
+        .set_passport("XY789012")
+        .set_adress("456 Oak Avenue")
+        .build())
+    user.verify()  # Implement verification logic
     
-    Args:
-        event_id: The event identifier
-        ticket_type: Type of ticket (VIP, Standard, Economy)
-        quantity: Number of tickets to book
-        user_info: Dictionary with user details
+    # 2. Load or create event
+    event = Event("evt_001", "Concert", "2026-06-01", "Stadium", 1000)
     
-    Returns:
-        Booking object if successful, None otherwise
-    """
-    try:
-        # Initialize services
-        service = BookingService()
-        repository = JSONRepository()
-        ticket_factory = TicketFactory()
-        
-        # Step 1: Check availability
-        print(f"Checking availability for {quantity} {ticket_type} tickets...")
-        is_available = service.check_availability(
-            event_id=event_id,
-            seats=quantity,
-            ticket_type=ticket_type
-        )
-        
-        if not is_available:
-            raise NotEnoughSeatError(
-                f"Only fewer than {quantity} seats available"
+    # 3. Check availability
+    service = BookingService()
+    seats_needed = 2
+    
+    if service.check_availability(event, seats_needed):
+        try:
+            # 4. Create booking
+            booking = service.create_booking(
+                user=user,
+                event=event,
+                ticket_count=seats_needed,
+                ticket_type="VIP"
             )
+            
+            # 5. Save booking
+            repo = JSONRepository()
+            repo.save(booking, f"bookings/{booking.id}.json")
+            
+            print(f"Booking confirmed! {len(booking.tickets)} tickets")
+            
+        except Exception as e:
+            print(f"Booking failed: {str(e)}")
+    else:
+        print("Not enough seats available")
+```
+
+## Error Handling
+
+Implement custom exceptions for proper error handling:
+
+```python
+# src/domian/exceptions/user_unverified_error.py
+class UserUnverifiedError(Exception):
+    """Raised when an unverified user attempts to book."""
+    pass
+
+# src/domian/exceptions/not_enough_seat_error.py
+class NotEnoughSeatError(Exception):
+    """Raised when requested seats exceed availability."""
+    pass
+
+# src/domian/exceptions/invalid_ticket_type_error.py
+class InvalidTicketTypeError(Exception):
+    """Raised when an invalid ticket type is requested."""
+    pass
+```
+
+Usage:
+
+```python
+from src.domian.exceptions.user_unverified_error import UserUnverifiedError
+from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
+from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+
+try:
+    booking = service.create_booking(user, event, 2, "VIP")
+except UserUnverifiedError:
+    print("Please verify your account first")
+except NotEnoughSeatError:
+    print("Sorry, not enough seats available")
+except InvalidTicketTypeError:
+    print("Invalid ticket type selected")
+```
+
+## Facade Pattern Integration
+
+Use BookingFacade to simplify the interface:
+
+```python
+# src/interface/facade.py
+class BookingFacade:
+    def __init__(self, bookingService, repository):
+        self.service = bookingService
+        self.repository = repository
+    
+    def book_ticket_event_id(self, event_id, user, ticket_count, ticket_type):
+        """Simplified booking method."""
+        # Load event from repository
+        event_data = self.repository.load(f"events/{event_id}.json")
+        # Convert to Event object
+        # ...
         
-        # Step 2: Build user
-        user_builder = UserBuilder()
-        user = (user_builder
-            .set_name(user_info["name"])
-            .set_passport(user_info["passport"])
-            .set_adress(user_info["address"])
-            .build())
+        # Create booking
+        booking = self.service.create_booking(user, event, ticket_count, ticket_type)
         
-        # Verify user
-        if not user.is_verified:
-            raise UserUnverifiedError("User must be verified before booking")
-        
-        # Step 3: Load event details
-        event = repository.load(event_id)
-        
-        # Find ticket price
-        ticket_price = None
-        for tt in event.ticket_types:
-            if tt["type"] == ticket_type:
-                ticket_price = tt["price"]
-                break
-        
-        if ticket_price is None:
-            raise InvalidTicketTypeError(
-                f"Ticket type '{ticket_type}' not available for this event"
-            )
-        
-        # Step 4: Create tickets
-        print(f"Creating {quantity} tickets...")
-        tickets = []
-        for i in range(quantity):
-            ticket = ticket_factory.create_ticket(
-                event_id=event_id,
-                ticket_type=ticket_type,
-                seat_number=f"ROW-{i//10+1}-SEAT-{i%10+1}",
-                price=ticket_price
-            )
-            tickets.append(ticket)
-        
-        # Step 5: Create booking
-        print("Creating booking...")
-        booking = service.create_booking(
-            user=user,
-            event_id=event_id,
-            tickets=tickets
-        )
-        
-        # Step 6: Save booking
-        repository.save(booking)
-        
-        print(f"✓ Booking successful!")
-        print(f"  Booking ID: {booking.id}")
-        print(f"  Tickets: {len(tickets)}")
-        print(f"  Total: ${booking.total_amount:.2f}")
+        # Save booking and updated event
+        self.repository.save(booking, f"bookings/{booking.id}.json")
+        self.repository.save(event, f"events/{event_id}.json")
         
         return booking
-        
-    except NotEnoughSeatError as e:
-        print(f"✗ Booking failed: {e}")
-        return None
-    except UserUnverifiedError as e:
-        print(f"✗ Booking failed: {e}")
-        return None
-    except InvalidTicketTypeError as e:
-        print(f"✗ Booking failed: {e}")
-        return None
-
-# Example usage
-if __name__ == "__main__":
-    user_data = {
-        "name": "Alice Johnson",
-        "passport": "US987654321",
-        "address": "456 Oak Avenue, Boston, MA 02101"
-    }
     
-    booking = book_tickets(
-        event_id="evt_concert_001",
-        ticket_type="Standard",
-        quantity=3,
-        user_data=user_data
-    )
+    def get_all_events(self):
+        """Retrieve all available events."""
+        # Implement: Load all events from repository
+        pass
 ```
 
-```python simple_booking.py
-from src.interface.facade import BookingFacade
-from src.domian.services import BookingService
-from src.infrastructure.repositories.json_repository import JSONRepository
+## Implementation Checklist
 
-# Simplified booking using facade
-def quick_book(event_id, user, ticket_type, quantity):
-    """Simplified booking using the facade pattern."""
-    service = BookingService()
-    repository = JSONRepository()
-    facade = BookingFacade(service, repository)
-    
-    # Facade handles the complexity
-    booking = facade.book_ticket_event_id(
-        event_id=event_id,
-        user=user,
-        ticket_type=ticket_type,
-        quantity=quantity
-    )
-    
-    return booking
-```
+To complete the booking system, implement:
 
-</CodeGroup>
+- [ ] User class with `name`, `passport`, `address`, `verified` attributes
+- [ ] User `verify()` method
+- [ ] UserBuilder with all setter methods and `build()`
+- [ ] Event class with `available_seats` tracking
+- [ ] Ticket class with `type`, `event_id`, `price` attributes
+- [ ] Booking class with `user`, `event`, `tickets`, `status` attributes
+- [ ] TicketFactory `create_ticket()` method
+- [ ] BookingService `create_booking()`, `cancel_booking()`, `check_availability()`
+- [ ] All three custom exception classes extending `Exception`
+- [ ] Repository `save()` and `load()` methods
+- [ ] BookingFacade coordination methods
 
-## Using the Booking Facade
-
-The `BookingFacade` provides a simplified interface for common operations:
-
-```python
-from src.interface.facade import BookingFacade
-from src.domian.services import BookingService
-from src.infrastructure.repositories.json_repository import JSONRepository
-from src.domian.builders import UserBuilder
-
-# Initialize facade
-service = BookingService()
-repository = JSONRepository()
-facade = BookingFacade(service, repository)
-
-# Build user
-user_builder = UserBuilder()
-user = (user_builder
-    .set_name("Bob Smith")
-    .set_passport("UK123456789")
-    .set_adress("789 High Street, London")
-    .build())
-
-# Simple booking through facade
-try:
-    booking = facade.book_ticket_event_id(
-        event_id="evt_001",
-        user=user,
-        ticket_type="VIP",
-        quantity=2
-    )
-    print(f"Booked {len(booking.tickets)} tickets")
-except Exception as e:
-    print(f"Booking failed: {e}")
-```
-
-## Canceling Bookings
-
-To cancel an existing booking:
-
-```python
-from src.domian.services import BookingService
-
-service = BookingService()
-
-# Cancel booking by ID
-booking_id = "bkg_001"
-result = service.cancel_booking(booking_id)
-
-if result:
-    print(f"Booking {booking_id} cancelled successfully")
-    print("Seats returned to inventory")
-else:
-    print("Cancellation failed")
-```
-
-<Note>
-  Canceling a booking automatically returns the seats to the event's available inventory.
-</Note>
-
-## Ticket Type Validation
-
-Always validate ticket types before attempting to book:
-
-```python
-from src.infrastructure.repositories.json_repository import JSONRepository
-from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
-
-def validate_ticket_type(event_id, ticket_type):
-    """Validate that ticket type exists for the event."""
-    repository = JSONRepository()
-    event = repository.load(event_id)
-    
-    valid_types = [tt["type"] for tt in event.ticket_types]
-    
-    if ticket_type not in valid_types:
-        raise InvalidTicketTypeError(
-            f"Invalid ticket type. Available: {', '.join(valid_types)}"
-        )
-    
-    return True
-
-# Usage
-try:
-    validate_ticket_type("evt_001", "Premium")
-except InvalidTicketTypeError as e:
-    print(f"Validation failed: {e}")
-```
-
-## Best Practices
+## Next Steps
 
 <CardGroup cols={2}>
-  <Card title="Check Availability First" icon="magnifying-glass">
-    Always verify seat availability before creating tickets to avoid race conditions
-  </Card>
-  
-  <Card title="Verify Users" icon="user-check">
-    Ensure users are verified before allowing bookings to comply with regulations
-  </Card>
-  
-  <Card title="Handle Errors Gracefully" icon="shield-check">
-    Implement proper error handling for all three custom exceptions
-  </Card>
-  
-  <Card title="Use Transactions" icon="database">
-    Wrap booking operations in transactions to ensure data consistency
-  </Card>
-</CardGroup>
-
-## Related Resources
-
-<CardGroup cols={3}>
   <Card title="Creating Events" icon="calendar-plus" href="/guides/creating-events">
-    Learn how to create bookable events
+    Learn how to implement event creation
   </Card>
   
   <Card title="Error Handling" icon="triangle-exclamation" href="/guides/error-handling">
-    Master exception handling in bookings
+    Implement robust error handling
   </Card>
   
-  <Card title="Extending UI" icon="palette" href="/guides/extending-ui">
-    Build custom booking interfaces
+  <Card title="Booking Workflow" icon="diagram-project" href="/concepts/booking-workflow">
+    Understand the complete booking flow
+  </Card>
+  
+  <Card title="API Reference" icon="code" href="/api/services">
+    Explore the BookingService API
   </Card>
 </CardGroup>
+
+<Info>
+  The skeleton provides the architecture. Follow this guide to implement a complete, working booking system with proper validation and error handling.
+</Info>

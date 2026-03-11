@@ -1,229 +1,232 @@
 ---
 title: 'Quickstart'
-description: 'Get started with TBronirovanie in under 5 minutes'
+description: 'Understanding the TBronirovanie skeleton project structure'
 ---
 
 ## Welcome to TBronirovanie
 
-TBronirovanie is a Python-based ticket booking system designed with clean architecture principles. This guide will help you set up your first booking workflow.
+TBronirovanie is a skeleton project demonstrating clean architecture for a ticket booking system. The project provides the structural foundation with class definitions that you can implement.
 
-<Note>
-  TBronirovanie supports multiple UI interfaces (Console and GUI) and uses a flexible repository pattern for data persistence.
-</Note>
+<Warning>
+  TBronirovanie is currently a skeleton project. All classes are defined with `pass` statements and require implementation. This documentation describes the intended architecture and how to implement the system.
+</Warning>
 
-## Quick Setup
+## Project Structure
 
 <Steps>
   <Step title="Clone the repository">
     Clone the TBronirovanie repository to your local machine:
     
     ```bash
-    git clone <repository-url>
+    git clone https://github.com/code-stepan/TBronirovanie
     cd TBronirovanie
     ```
   </Step>
 
-  <Step title="Install dependencies">
-    Install the required Python packages:
+  <Step title="Explore the structure">
+    The project follows clean architecture with three layers:
     
     ```bash
-    pip install -r requirements.txt
+    src/
+    ├── domian/              # Domain layer (business logic)
+    │   ├── models/          # Domain models
+    │   ├── services.py      # Business services
+    │   ├── builders.py      # Builder patterns
+    │   ├── factories.py     # Factory patterns
+    │   └── exceptions/      # Custom exceptions
+    ├── infrastructure/      # Infrastructure layer
+    │   └── repositories/    # Data persistence
+    └── interface/           # Interface layer
+        ├── facade.py        # Facade pattern
+        ├── base_ui.py       # UI abstraction
+        ├── console_ui.py    # Console implementation
+        └── gui_ui.py        # GUI implementation
     ```
   </Step>
 
-  <Step title="Run the application">
-    Launch TBronirovanie with your preferred interface:
+  <Step title="Understand the components">
+    Each component is a class skeleton ready for implementation:
     
-    <CodeGroup>
-    ```bash Console UI
-    python main.py --interface console
+    ```python
+    # Example: src/domian/services.py
+    class BookingService:
+        def create_booking():
+            pass  # Implement booking creation logic
+        
+        def cancel_booking():
+            pass  # Implement cancellation logic
+        
+        def check_availability():
+            pass  # Implement availability check
     ```
-    
-    ```bash GUI
-    python main.py --interface gui
-    ```
-    </CodeGroup>
   </Step>
 </Steps>
 
-## Your First Booking
-
-Let's walk through creating a booking programmatically using TBronirovanie's core components.
-
-### 1. Initialize the Booking System
-
-First, set up the booking facade with a service and repository:
-
-```python
-from src.domian.services import BookingService
-from src.infrastructure.repositories.json_repository import JSONRepository
-from src.interface.facade import BookingFacade
-
-# Initialize components
-repository = JSONRepository()
-booking_service = BookingService()
-facade = BookingFacade(booking_service, repository)
-```
-
-### 2. Browse Available Events
-
-Retrieve all available events:
-
-```python
-# Get all events
-events = facade.get_all_events()
-
-for event in events:
-    print(f"Event: {event.name} - {event.date}")
-    print(f"Available seats: {event.available_seats}")
-```
-
-### 3. Create a User
-
-Use the UserBuilder to construct a user profile:
-
-```python
-from src.domian.builders import UserBuilder
-
-# Build a user with the builder pattern
-user = (UserBuilder()
-    .set_name("John Doe")
-    .set_passport("AB123456")
-    .set_adress("123 Main St, City")
-    .build())
-```
-
-<Warning>
-  Users must be verified before they can complete bookings. Unverified users will trigger a `UserUnverifiedError`.
-</Warning>
-
-### 4. Check Availability
-
-Before booking, verify seat availability:
-
-```python
-# Check if seats are available for an event
-event_id = "event_123"
-requested_seats = 2
-
-is_available = booking_service.check_availability(event_id, requested_seats)
-
-if is_available:
-    print("Seats are available!")
-else:
-    print("Not enough seats available")
-```
-
-### 5. Book a Ticket
-
-Create a booking using the facade:
-
-```python
-from src.domian.factories import TicketFactory
-
-try:
-    # Book tickets for an event
-    booking = facade.book_ticket_event_id(
-        event_id="event_123",
-        user=user,
-        ticket_count=2,
-        ticket_type="VIP"
-    )
-    
-    print(f"Booking successful! Booking ID: {booking.id}")
-    
-except NotEnoughSeatError:
-    print("Sorry, not enough seats available")
-except InvalidTicketTypeError:
-    print("Invalid ticket type selected")
-except UserUnverifiedError:
-    print("User must be verified to book tickets")
-```
-
-### 6. Cancel a Booking
-
-If needed, cancel an existing booking:
-
-```python
-# Cancel a booking
-booking_service.cancel_booking(booking_id="booking_456")
-print("Booking cancelled successfully")
-```
-
 ## Architecture Overview
 
-TBronirovanie follows a layered architecture:
+TBronirovanie demonstrates three architectural layers:
 
 <CardGroup cols={3}>
   <Card title="Domain Layer" icon="cube">
-    Core business logic including models, services, and domain rules
+    Business logic, models, and domain rules
   </Card>
   
   <Card title="Infrastructure Layer" icon="database">
-    Data persistence with repository pattern (JSON, SQL, etc.)
+    Data persistence and external services
   </Card>
   
   <Card title="Interface Layer" icon="window">
-    User interfaces (Console UI, GUI) and facades
+    User interfaces and application facades
   </Card>
 </CardGroup>
 
 ### Core Components
 
+The skeleton includes these key components:
+
 **Models** (`src/domian/models/`)
-- `User`: User account information
-- `Event`: Event details and availability
-- `Ticket`: Ticket information and types
-- `Booking`: Booking records
-
-**Services** (`src/domian/services.py`)
-- `BookingService`: Core booking operations
-  - `create_booking()`: Create new bookings
-  - `cancel_booking()`: Cancel existing bookings
-  - `check_availability()`: Verify seat availability
-
-**Patterns**
-- `UserBuilder`: Builder pattern for user creation
-- `TicketFactory`: Factory pattern for ticket instantiation
-- `BookingFacade`: Simplified interface for booking operations
-
-## Exception Handling
-
-TBronirovanie includes custom exceptions for common scenarios:
+- `User` - User entity (to be implemented)
+- `Event` - Event entity (to be implemented)
+- `Ticket` - Ticket entity (to be implemented)
+- `Booking` - Booking entity (to be implemented)
 
 ```python
-from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
-from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
-from src.domian.exceptions.user_unverified_error import UserUnverifiedError
-
-# Always wrap booking operations in try-except blocks
-try:
-    booking = facade.book_ticket_event_id(...)
-except (InvalidTicketTypeError, NotEnoughSeatError, UserUnverifiedError) as e:
-    # Handle booking errors appropriately
-    print(f"Booking failed: {str(e)}")
+# Current state: src/domian/models/user.py
+class User:
+    pass  # Add attributes: name, passport, address, verified, etc.
 ```
+
+**Services** (`src/domian/services.py`)
+- `BookingService` - Business logic for bookings
+
+```python
+# Current state: src/domian/services.py
+class BookingService:
+    def create_booking():
+        pass  # Implement: validate user, check availability, create booking
+    
+    def cancel_booking():
+        pass  # Implement: find booking, validate cancellation, update state
+    
+    def check_availability():
+        pass  # Implement: query event, check seat count, return bool
+```
+
+**Patterns**
+- `UserBuilder` - Builder pattern for user construction
+- `TicketFactory` - Factory pattern for ticket creation
+- `BookingFacade` - Simplified interface for booking operations
+
+**Exception Classes** (`src/domian/exceptions/`)
+- `InvalidTicketTypeError` - For invalid ticket types
+- `NotEnoughSeatError` - For insufficient seats
+- `UserUnverifiedError` - For unverified users
+
+```python
+# Current state: All exception classes are stubs
+class UserUnverifiedError:
+    pass  # Extend Exception, add message and context
+```
+
+## Implementation Guide
+
+To implement TBronirovanie, follow these steps:
+
+### 1. Define Model Attributes
+
+Start by adding attributes to the domain models:
+
+```python
+# Example: src/domian/models/event.py
+class Event:
+    def __init__(self, name, date, venue, capacity):
+        self.name = name
+        self.date = date
+        self.venue = venue
+        self.capacity = capacity
+        self.available_seats = capacity
+```
+
+### 2. Implement Service Methods
+
+Add business logic to the service classes:
+
+```python
+# Example: src/domian/services.py
+class BookingService:
+    def check_availability(self, event, requested_seats):
+        return event.available_seats >= requested_seats
+    
+    def create_booking(self, user, event, ticket_count):
+        if not user.verified:
+            raise UserUnverifiedError("User must be verified")
+        if not self.check_availability(event, ticket_count):
+            raise NotEnoughSeatError("Insufficient seats available")
+        # Create and return booking
+```
+
+### 3. Implement Repository Pattern
+
+Add persistence logic to repositories:
+
+```python
+# Example: src/infrastructure/repositories/json_repository.py
+class JSONRepository(BaseRepository):
+    def save(self, data, filename):
+        with open(filename, 'w') as f:
+            json.dump(data, f)
+    
+    def load(self, filename):
+        with open(filename, 'r') as f:
+            return json.load(f)
+```
+
+### 4. Implement UI Interfaces
+
+Create concrete UI implementations:
+
+```python
+# Example: src/interface/console_ui.py
+class ConsoleUI(BaseUI):
+    def show_menu(self, options):
+        for i, option in enumerate(options, 1):
+            print(f"{i}. {option}")
+    
+    def get_input(self, prompt):
+        return input(prompt)
+```
+
+## Design Patterns Demonstrated
+
+TBronirovanie showcases these design patterns:
+
+- **Layered Architecture** - Clear separation of concerns
+- **Repository Pattern** - Data access abstraction
+- **Builder Pattern** - Complex object construction (UserBuilder)
+- **Factory Pattern** - Object creation (TicketFactory)
+- **Facade Pattern** - Simplified interface (BookingFacade)
+- **Strategy Pattern** - UI interface abstraction (BaseUI)
 
 ## Next Steps
 
 <CardGroup cols={2}>
-  <Card title="Installation Guide" icon="download" href="/installation">
-    Detailed installation instructions and requirements
+  <Card title="Architecture Overview" icon="sitemap" href="/architecture/overview">
+    Understand the three-layer architecture in detail
   </Card>
   
   <Card title="API Reference" icon="code" href="/api/models">
-    Complete API documentation for all components
+    Explore all class structures and methods
   </Card>
   
-  <Card title="UI Interfaces" icon="desktop" href="/api/ui-implementations">
-    Learn about Console and GUI interfaces
+  <Card title="Implementation Guides" icon="book" href="/guides/creating-events">
+    Step-by-step implementation guidance
   </Card>
   
-  <Card title="Repository Setup" icon="database" href="/api/repositories">
-    Configure data persistence with repositories
+  <Card title="Design Patterns" icon="shapes" href="/concepts/booking-workflow">
+    Learn about the design patterns used
   </Card>
 </CardGroup>
 
-<Note>
-  Need help? The TBronirovanie system is designed to be extensible. You can implement custom UI interfaces by extending `BaseUI` or create custom repositories by extending `BaseRepository`.
-</Note>
+<Info>
+  This skeleton provides a solid architectural foundation. Implement the classes following the patterns demonstrated to build a complete ticket booking system.
+</Info>
