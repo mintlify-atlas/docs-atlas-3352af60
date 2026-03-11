@@ -1,0 +1,642 @@
+---
+title: 'Extending UI'
+description: 'Learn how to create custom UI implementations by extending BaseUI in TBronirovanie'
+icon: 'palette'
+---
+
+## Overview
+
+TBronirovanie uses the Strategy pattern for UI implementations, allowing you to create custom interfaces for different platforms. This guide shows how to extend the `BaseUI` class to build your own user interface.
+
+## BaseUI Architecture
+
+The `BaseUI` class (src/interface/base_ui.py:1) defines the interface contract that all UI implementations must follow:
+
+```python
+class BaseUI:
+    def show_menu():
+        pass
+
+    def show_events():
+        pass
+
+    def get_input():
+        pass
+
+    def show_message():
+        pass
+
+    def show_error():
+        pass
+```
+
+## Existing Implementations
+
+TBronirovanie includes two reference implementations:
+
+<CardGroup cols={2}>
+  <Card title="ConsoleUI" icon="terminal">
+    Command-line interface (src/interface/console_ui.py:3)
+  </Card>
+  
+  <Card title="GUIUI" icon="window-maximize">
+    Tkinter-based GUI (src/interface/gui_ui.py:4)
+  </Card>
+</CardGroup>
+
+## Creating a Custom UI
+
+<Steps>
+  <Step title="Import BaseUI">
+    Start by importing the base class:
+
+    ```python
+    from src.interface.base_ui import BaseUI
+    ```
+  </Step>
+
+  <Step title="Create Your UI Class">
+    Define a new class that inherits from `BaseUI`:
+
+    ```python
+    class WebUI(BaseUI):
+        """Web-based UI implementation using Flask."""
+        
+        def __init__(self, app):
+            self.app = app
+            self.current_user = None
+    ```
+  </Step>
+
+  <Step title="Implement Required Methods">
+    Override all five abstract methods:
+
+    ```python
+    def show_menu(self):
+        """Display main navigation menu."""
+        pass
+
+    def show_events(self):
+        """Display list of available events."""
+        pass
+
+    def get_input(self):
+        """Get user input."""
+        pass
+
+    def show_message(self):
+        """Display success or info message."""
+        pass
+
+    def show_error(self):
+        """Display error message."""
+        pass
+    ```
+
+    <Warning>
+      All five methods must be implemented for the UI to work correctly with the booking system.
+    </Warning>
+  </Step>
+
+  <Step title="Integrate with BookingFacade">
+    Use your UI with the facade:
+
+    ```python
+    from src.interface.facade import BookingFacade
+    from src.domian.services import BookingService
+    from src.infrastructure.repositories.json_repository import JSONRepository
+
+    # Initialize your UI
+    ui = WebUI(flask_app)
+
+    # Connect to booking system
+    service = BookingService()
+    repository = JSONRepository()
+    facade = BookingFacade(service, repository)
+    ```
+  </Step>
+</Steps>
+
+## Complete Examples
+
+### Example 1: Web UI with Flask
+
+<CodeGroup>
+
+```python web_ui.py
+from src.interface.base_ui import BaseUI
+from flask import Flask, render_template, request, jsonify, flash
+from src.interface.facade import BookingFacade
+from src.domian.services import BookingService
+from src.infrastructure.repositories.json_repository import JSONRepository
+
+class WebUI(BaseUI):
+    """Flask-based web interface for TBronirovanie."""
+    
+    def __init__(self, app, facade):
+        self.app = app
+        self.facade = facade
+        self.setup_routes()
+    
+    def setup_routes(self):
+        """Configure Flask routes."""
+        self.app.add_url_rule('/', 'index', self.show_menu)
+        self.app.add_url_rule('/events', 'events', self.show_events)
+        self.app.add_url_rule('/book', 'book', self.get_input, methods=['GET', 'POST'])
+    
+    def show_menu(self):
+        """Display main navigation menu."""
+        menu_items = [
+            {'title': 'View Events', 'url': '/events'},
+            {'title': 'Book Tickets', 'url': '/book'},
+            {'title': 'My Bookings', 'url': '/bookings'},
+            {'title': 'Profile', 'url': '/profile'}
+        ]
+        return render_template('menu.html', items=menu_items)
+    
+    def show_events(self):
+        """Display list of available events."""
+        try:
+            events = self.facade.get_all_events()
+            return render_template('events.html', events=events)
+        except Exception as e:
+            return self.show_error(f"Failed to load events: {str(e)}")
+    
+    def get_input(self):
+        """Handle booking form submission."""
+        if request.method == 'GET':
+            # Show booking form
+            event_id = request.args.get('event_id')
+            return render_template('booking_form.html', event_id=event_id)
+        
+        elif request.method == 'POST':
+            # Process booking
+            try:
+                event_id = request.form.get('event_id')
+                ticket_type = request.form.get('ticket_type')
+                quantity = int(request.form.get('quantity'))
+                
+                # Get user from session
+                user = self.get_current_user()
+                
+                # Create booking
+                booking = self.facade.book_ticket_event_id(
+                    event_id=event_id,
+                    user=user,
+                    ticket_type=ticket_type,
+                    quantity=quantity
+                )
+                
+                return self.show_message(
+                    f"Booking confirmed! ID: {booking.id}"
+                )
+                
+            except Exception as e:
+                return self.show_error(str(e))
+    
+    def show_message(self, message):
+        """Display success message."""
+        flash(message, 'success')
+        return render_template('message.html', 
+                             message=message, 
+                             message_type='success')
+    
+    def show_error(self, error_message):
+        """Display error message."""
+        flash(error_message, 'error')
+        return render_template('message.html', 
+                             message=error_message, 
+                             message_type='error'), 400
+    
+    def get_current_user(self):
+        """Retrieve current user from session."""
+        # Implementation depends on your auth system
+        from flask import session
+        user_id = session.get('user_id')
+        # Load and return user
+        return user_id
+
+# Application setup
+app = Flask(__name__)
+app.secret_key = 'your-secret-key'
+
+# Initialize booking system
+service = BookingService()
+repository = JSONRepository()
+facade = BookingFacade(service, repository)
+
+# Create UI instance
+ui = WebUI(app, facade)
+
+if __name__ == '__main__':
+    app.run(debug=True)
+```
+
+```html templates/events.html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Available Events - TBronirovanie</title>
+    <style>
+        .event-card {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+        .book-btn {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Available Events</h1>
+    
+    {% for event in events %}
+    <div class="event-card">
+        <h2>{{ event.name }}</h2>
+        <p><strong>Date:</strong> {{ event.date }}</p>
+        <p><strong>Venue:</strong> {{ event.venue }}</p>
+        <p><strong>Available Seats:</strong> {{ event.available_seats }}</p>
+        
+        <h3>Ticket Types:</h3>
+        <ul>
+            {% for ticket_type in event.ticket_types %}
+            <li>
+                {{ ticket_type.type }} - ${{ ticket_type.price }}
+                ({{ ticket_type.quantity }} available)
+            </li>
+            {% endfor %}
+        </ul>
+        
+        <a href="/book?event_id={{ event.id }}">
+            <button class="book-btn">Book Tickets</button>
+        </a>
+    </div>
+    {% endfor %}
+</body>
+</html>
+```
+
+</CodeGroup>
+
+### Example 2: Terminal UI with Rich
+
+```python
+from src.interface.base_ui import BaseUI
+from rich.console import Console
+from rich.table import Table
+from rich.prompt import Prompt, IntPrompt
+from rich.panel import Panel
+from rich import box
+
+class RichTerminalUI(BaseUI):
+    """Enhanced terminal UI using Rich library."""
+    
+    def __init__(self):
+        self.console = Console()
+    
+    def show_menu(self):
+        """Display main menu with Rich formatting."""
+        self.console.clear()
+        
+        menu = Table(title="TBronirovanie - Main Menu", 
+                    box=box.ROUNDED,
+                    show_header=False)
+        menu.add_column("Option", style="cyan")
+        menu.add_column("Description", style="white")
+        
+        menu.add_row("1", "View Available Events")
+        menu.add_row("2", "Book Tickets")
+        menu.add_row("3", "View My Bookings")
+        menu.add_row("4", "Cancel Booking")
+        menu.add_row("5", "Exit")
+        
+        self.console.print(menu)
+    
+    def show_events(self, events):
+        """Display events in a formatted table."""
+        table = Table(title="Available Events", box=box.SIMPLE)
+        
+        table.add_column("ID", style="cyan")
+        table.add_column("Event Name", style="magenta")
+        table.add_column("Date", style="green")
+        table.add_column("Venue", style="yellow")
+        table.add_column("Available Seats", style="blue")
+        
+        for event in events:
+            table.add_row(
+                event.id,
+                event.name,
+                event.date,
+                event.venue,
+                str(event.available_seats)
+            )
+        
+        self.console.print(table)
+    
+    def get_input(self, prompt_text, input_type="text"):
+        """Get user input with validation."""
+        if input_type == "int":
+            return IntPrompt.ask(prompt_text)
+        else:
+            return Prompt.ask(prompt_text)
+    
+    def show_message(self, title, message):
+        """Display success message in a panel."""
+        panel = Panel(
+            message,
+            title=title,
+            border_style="green",
+            box=box.DOUBLE
+        )
+        self.console.print(panel)
+    
+    def show_error(self, error_message):
+        """Display error message in a styled panel."""
+        panel = Panel(
+            error_message,
+            title="Error",
+            border_style="red",
+            box=box.DOUBLE
+        )
+        self.console.print(panel)
+
+# Usage example
+if __name__ == "__main__":
+    from src.interface.facade import BookingFacade
+    from src.domian.services import BookingService
+    from src.infrastructure.repositories.json_repository import JSONRepository
+    
+    # Initialize
+    ui = RichTerminalUI()
+    service = BookingService()
+    repository = JSONRepository()
+    facade = BookingFacade(service, repository)
+    
+    # Show menu
+    ui.show_menu()
+    choice = ui.get_input("Select an option", "int")
+    
+    if choice == 1:
+        events = facade.get_all_events()
+        ui.show_events(events)
+```
+
+### Example 3: REST API UI
+
+```python
+from src.interface.base_ui import BaseUI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from typing import List, Optional
+
+class BookingRequest(BaseModel):
+    event_id: str
+    user_id: str
+    ticket_type: str
+    quantity: int
+
+class RESTAPI(BaseUI):
+    """REST API implementation of BaseUI."""
+    
+    def __init__(self, facade):
+        self.app = FastAPI(title="TBronirovanie API")
+        self.facade = facade
+        self.setup_routes()
+    
+    def setup_routes(self):
+        """Configure API endpoints."""
+        self.app.get("/")(self.show_menu)
+        self.app.get("/events")(self.show_events)
+        self.app.post("/book")(self.get_input)
+    
+    def show_menu(self):
+        """Return API documentation."""
+        return {
+            "name": "TBronirovanie API",
+            "version": "1.0.0",
+            "endpoints": [
+                {"path": "/events", "method": "GET", "description": "List all events"},
+                {"path": "/book", "method": "POST", "description": "Book tickets"},
+                {"path": "/bookings/{id}", "method": "GET", "description": "Get booking details"},
+            ]
+        }
+    
+    def show_events(self):
+        """Return list of events as JSON."""
+        try:
+            events = self.facade.get_all_events()
+            return JSONResponse(content={
+                "success": True,
+                "data": [self._serialize_event(e) for e in events]
+            })
+        except Exception as e:
+            return self.show_error(str(e))
+    
+    def get_input(self, booking: BookingRequest):
+        """Process booking request."""
+        try:
+            # Validate and process booking
+            result = self.facade.book_ticket_event_id(
+                event_id=booking.event_id,
+                user_id=booking.user_id,
+                ticket_type=booking.ticket_type,
+                quantity=booking.quantity
+            )
+            
+            return self.show_message({
+                "booking_id": result.id,
+                "status": "confirmed",
+                "total_amount": result.total_amount
+            })
+            
+        except Exception as e:
+            return self.show_error(str(e))
+    
+    def show_message(self, data):
+        """Return success response."""
+        return JSONResponse(
+            content={"success": True, "data": data},
+            status_code=200
+        )
+    
+    def show_error(self, error_message):
+        """Return error response."""
+        return JSONResponse(
+            content={"success": False, "error": error_message},
+            status_code=400
+        )
+    
+    def _serialize_event(self, event):
+        """Convert event to dictionary."""
+        return {
+            "id": event.id,
+            "name": event.name,
+            "date": event.date,
+            "venue": event.venue,
+            "available_seats": event.available_seats,
+            "ticket_types": event.ticket_types
+        }
+
+# Run API
+if __name__ == "__main__":
+    import uvicorn
+    from src.interface.facade import BookingFacade
+    from src.domian.services import BookingService
+    from src.infrastructure.repositories.json_repository import JSONRepository
+    
+    service = BookingService()
+    repository = JSONRepository()
+    facade = BookingFacade(service, repository)
+    
+    api = RESTAPI(facade)
+    uvicorn.run(api.app, host="0.0.0.0", port=8000)
+```
+
+## UI Method Guidelines
+
+### show_menu()
+
+Display the main navigation interface:
+
+```python
+def show_menu(self):
+    """Show main menu to user."""
+    # Console: Print text menu
+    # GUI: Show menu bar or navigation
+    # Web: Render navigation template
+    # API: Return endpoint list
+```
+
+### show_events(events)
+
+Display a list of available events:
+
+```python
+def show_events(self, events):
+    """Display events to user."""
+    # Console: Print formatted list
+    # GUI: Populate listbox/treeview
+    # Web: Render events template
+    # API: Return JSON array
+```
+
+### get_input(prompt, validation)
+
+Capture user input:
+
+```python
+def get_input(self, prompt=None, validation=None):
+    """Get input from user."""
+    # Console: Use input() with prompt
+    # GUI: Show dialog or form
+    # Web: Process form submission
+    # API: Parse request body
+```
+
+### show_message(message)
+
+Display success or informational messages:
+
+```python
+def show_message(self, message):
+    """Show success message."""
+    # Console: Print with color/formatting
+    # GUI: Show messagebox
+    # Web: Flash message or redirect
+    # API: Return success response
+```
+
+### show_error(error)
+
+Display error messages:
+
+```python
+def show_error(self, error):
+    """Show error message."""
+    # Console: Print in red
+    # GUI: Show error dialog
+    # Web: Render error template
+    # API: Return error response with status code
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Consistent Interface" icon="square-check">
+    Implement all five BaseUI methods to ensure compatibility
+  </Card>
+  
+  <Card title="Error Handling" icon="shield-check">
+    Handle UI-specific errors gracefully within each method
+  </Card>
+  
+  <Card title="Separation of Concerns" icon="layer-group">
+    Keep business logic in services, UI only handles display and input
+  </Card>
+  
+  <Card title="Platform-Specific Features" icon="wand-magic-sparkles">
+    Leverage platform capabilities while maintaining the base interface
+  </Card>
+</CardGroup>
+
+<Tip>
+  Use the facade pattern (BookingFacade) to simplify interactions between your UI and the booking system.
+</Tip>
+
+## Testing Your UI
+
+```python
+import unittest
+from unittest.mock import Mock, patch
+from your_ui import YourCustomUI
+
+class TestCustomUI(unittest.TestCase):
+    
+    def setUp(self):
+        self.facade = Mock()
+        self.ui = YourCustomUI(self.facade)
+    
+    def test_show_events(self):
+        """Test event display."""
+        mock_events = [
+            Mock(id="evt_001", name="Test Event", available_seats=100)
+        ]
+        self.facade.get_all_events.return_value = mock_events
+        
+        result = self.ui.show_events()
+        
+        self.facade.get_all_events.assert_called_once()
+        # Assert UI-specific behavior
+    
+    def test_show_error(self):
+        """Test error display."""
+        error_msg = "Test error"
+        result = self.ui.show_error(error_msg)
+        
+        # Assert error is displayed correctly
+        self.assertIn(error_msg, result)
+```
+
+## Related Resources
+
+<CardGroup cols={3}>
+  <Card title="Creating Events" icon="calendar-plus" href="/guides/creating-events">
+    Learn how events work
+  </Card>
+  
+  <Card title="Booking Tickets" icon="ticket" href="/guides/booking-tickets">
+    Understand the booking workflow
+  </Card>
+  
+  <Card title="Error Handling" icon="triangle-exclamation" href="/guides/error-handling">
+    Handle errors in your UI
+  </Card>
+</CardGroup>

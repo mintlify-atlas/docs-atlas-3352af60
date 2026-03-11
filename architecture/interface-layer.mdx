@@ -1,0 +1,612 @@
+---
+title: 'Interface Layer'
+description: 'User interfaces and application facade for TBronirovanie'
+---
+
+## Overview
+
+The Interface Layer provides **user-facing components** that allow humans and external systems to interact with TBronirovanie. This layer translates user actions into domain operations and presents results in user-friendly formats.
+
+<Note>
+  The Interface Layer depends on the Domain Layer for business logic but remains independent of Infrastructure details. It focuses purely on interaction and presentation.
+</Note>
+
+## Interface Components
+
+<CardGroup cols={2}>
+  <Card title="Facade" icon="layer-group">
+    Simplified API that coordinates domain services for client applications
+  </Card>
+  <Card title="User Interfaces" icon="window">
+    Multiple UI implementations (Console, GUI) sharing a common interface
+  </Card>
+</CardGroup>
+
+## Facade Pattern
+
+**Location:** `src/interface/facade.py:1`
+
+```python
+class BookingFacade:
+    def __init__(self, bookingService, repository):
+        pass
+
+    def book_ticket_event_id():
+        pass
+
+    def get_all_events():
+        pass
+```
+
+The **BookingFacade** provides a simplified interface to the complex subsystems of TBronirovanie. It coordinates interactions between domain services, repositories, and other components.
+
+### Facade Responsibilities
+
+<Accordion title="Simplification">
+  **Hide Complexity:** The facade shields clients from the intricate details of the domain layer.
+  
+  Instead of this:
+  ```python
+  # Without facade - complex coordination
+  user = user_builder.set_name("John").build()
+  event = repository.load(event_id)
+  service.check_availability(event, ticket_count)
+  ticket = ticket_factory.create_ticket("VIP", event)
+  booking = service.create_booking(user, event, ticket)
+  repository.save(booking)
+  logger.info("Booking created", booking_id=booking.id)
+  ```
+  
+  Clients can do this:
+  ```python
+  # With facade - simple one-liner
+  booking = facade.book_ticket_event_id(user_id, event_id, ticket_count)
+  ```
+</Accordion>
+
+<Accordion title="Coordination">
+  **Orchestrate Operations:** The facade coordinates multiple domain services and repositories.
+  
+  ```python
+  class BookingFacade:
+      def book_ticket_event_id(self, user_id, event_id, ticket_count):
+          # 1. Load user and event from repository
+          user = self.repository.load_user(user_id)
+          event = self.repository.load_event(event_id)
+          
+          # 2. Validate through domain service
+          self.bookingService.check_availability(event, ticket_count)
+          
+          # 3. Create booking through service
+          booking = self.bookingService.create_booking(user, event, ticket_count)
+          
+          # 4. Persist through repository
+          self.repository.save(booking)
+          
+          # 5. Log the operation
+          self.logger.info("Booking created", booking_id=booking.id)
+          
+          return booking
+  ```
+</Accordion>
+
+<Accordion title="Error Handling">
+  **Translate Exceptions:** The facade converts domain exceptions into user-friendly messages.
+  
+  ```python
+  class BookingFacade:
+      def book_ticket_event_id(self, user_id, event_id, ticket_count):
+          try:
+              return self._create_booking_internal(user_id, event_id, ticket_count)
+          except UserUnverifiedError:
+              return {"error": "Please verify your account before booking"}
+          except NotEnoughSeatError:
+              return {"error": f"Only {event.available_seats} seats remaining"}
+          except InvalidTicketTypeError:
+              return {"error": "The selected ticket type is not available"}
+  ```
+</Accordion>
+
+### Facade Methods
+
+#### book_ticket_event_id()
+
+**Location:** `src/interface/facade.py:5`
+
+**Purpose:** Create a complete booking for a user at a specific event
+
+**Parameters:**
+- `user_id`: Identifier of the user making the booking
+- `event_id`: Identifier of the event to book
+- `ticket_count`: Number of tickets to book
+- `ticket_type` (optional): Type of tickets (VIP, Standard, etc.)
+
+**Returns:** Booking object or error message
+
+**Process:**
+1. Retrieve user and event from repository
+2. Validate user is verified
+3. Check seat availability
+4. Create tickets via factory
+5. Create booking via service
+6. Persist booking
+7. Return confirmation
+
+#### get_all_events()
+
+**Location:** `src/interface/facade.py:8`
+
+**Purpose:** Retrieve all available events for display
+
+**Returns:** List of Event objects with availability information
+
+**Process:**
+1. Load all events from repository
+2. Filter for active/upcoming events
+3. Enrich with availability information
+4. Sort by date or relevance
+5. Return formatted list
+
+### Facade Benefits
+
+<CardGroup cols={2}>
+  <Card title="Simplified API" icon="hand-sparkles">
+    Clients call one method instead of coordinating multiple services
+  </Card>
+  <Card title="Consistent Interface" icon="equals">
+    All clients (Console UI, GUI, API) use the same facade methods
+  </Card>
+  <Card title="Loose Coupling" icon="link-slash">
+    UI components don't directly depend on domain services
+  </Card>
+  <Card title="Easier Testing" icon="flask">
+    Mock the facade to test UI components in isolation
+  </Card>
+</CardGroup>
+
+## User Interface Hierarchy
+
+TBronirovanie supports multiple UI implementations through a common base interface.
+
+### BaseUI (Abstract Interface)
+
+**Location:** `src/interface/base_ui.py:1`
+
+```python
+class BaseUI:
+    def show_menu():
+        pass
+
+    def show_events():
+        pass
+
+    def get_input():
+        pass
+
+    def show_message():
+        pass
+
+    def show_error():
+        pass
+```
+
+The **BaseUI** defines the contract that all UI implementations must follow. This abstraction allows the facade to work with any UI type without knowing implementation details.
+
+#### UI Interface Methods
+
+<Accordion title="show_menu()">
+  **Purpose:** Display the main application menu to the user
+  
+  **Implementation varies by UI type:**
+  - Console: Print text menu with numbered options
+  - GUI: Render menu bar or button panel
+  
+  **Example:**
+  ```
+  1. View Events
+  2. Book Ticket
+  3. My Bookings
+  4. Cancel Booking
+  5. Exit
+  ```
+</Accordion>
+
+<Accordion title="show_events()">
+  **Purpose:** Display available events to the user
+  
+  **Parameters:** List of Event objects from `facade.get_all_events()`
+  
+  **Implementation varies by UI type:**
+  - Console: Print formatted table of events
+  - GUI: Render scrollable event cards with images
+  
+  **Example Display:**
+  ```
+  ID | Event Name       | Date       | Available Seats
+  ---+------------------+------------+----------------
+  1  | Rock Concert     | 2026-04-15 | 250
+  2  | Theater Play     | 2026-04-20 | 50
+  3  | Sports Match     | 2026-05-01 | 1000
+  ```
+</Accordion>
+
+<Accordion title="get_input()">
+  **Purpose:** Retrieve user input for selections or data entry
+  
+  **Parameters:** Prompt message and optional input type/validation
+  
+  **Returns:** User-provided value (string, integer, selection)
+  
+  **Implementation varies by UI type:**
+  - Console: `input()` function with prompt
+  - GUI: Text field, dropdown, or dialog box
+</Accordion>
+
+<Accordion title="show_message()">
+  **Purpose:** Display informational message to user
+  
+  **Parameters:** Message text and optional severity level
+  
+  **Use cases:**
+  - Booking confirmation: "Booking successful! Confirmation #12345"
+  - Status updates: "Loading events..."
+  - General information: "You have 3 active bookings"
+  
+  **Implementation varies by UI type:**
+  - Console: Print colored text
+  - GUI: Show toast notification or dialog
+</Accordion>
+
+<Accordion title="show_error()">
+  **Purpose:** Display error message to user
+  
+  **Parameters:** Error message and optional error details
+  
+  **Use cases:**
+  - Validation errors: "Please verify your account first"
+  - Availability issues: "Not enough seats available"
+  - System errors: "Unable to connect to booking service"
+  
+  **Implementation varies by UI type:**
+  - Console: Print red text
+  - GUI: Show error dialog with red icon
+</Accordion>
+
+### ConsoleUI (Terminal Implementation)
+
+**Location:** `src/interface/console_ui.py:3`
+
+```python
+from base_ui import BaseUI
+
+class ConsoleUI(BaseUI):
+    pass
+```
+
+The **ConsoleUI** provides a terminal-based text interface for TBronirovanie.
+
+**Target Users:**
+- System administrators
+- Power users comfortable with command-line tools
+- Automated scripts and batch operations
+- Remote SSH sessions
+
+**Characteristics:**
+- Text-based interaction
+- Keyboard-only navigation
+- Minimal resource usage
+- Fast response times
+- Works over SSH connections
+
+**Example Interaction:**
+```
+$ python main.py --ui=console
+
+=== TBronirovanie Booking System ===
+
+1. View Events
+2. Book Ticket
+3. My Bookings
+4. Cancel Booking
+5. Exit
+
+Enter your choice: 2
+
+Enter Event ID: 1
+Enter number of tickets: 2
+Enter ticket type (VIP/Standard/Student): Standard
+
+Booking successful!
+Confirmation Number: BK-2026-001234
+Total Amount: $50.00
+```
+
+### GUIUI (Graphical Implementation)
+
+**Location:** `src/interface/gui_ui.py:4`
+
+```python
+from base_ui import BaseUI
+
+# Реализация интерфейса на Tkinter
+class GUIUI(BaseUI):
+    pass
+```
+
+The **GUIUI** provides a graphical interface using Tkinter for TBronirovanie.
+
+**Target Users:**
+- General public / end users
+- Users unfamiliar with command-line interfaces
+- Point-of-sale terminals
+- Kiosk systems
+
+**Characteristics:**
+- Visual interface with windows and buttons
+- Mouse and keyboard navigation
+- Intuitive for non-technical users
+- Can display images and rich formatting
+- Native desktop application feel
+
+**Example Layout:**
+```
+┌─────────────────────────────────────────┐
+│  TBronirovanie - Ticket Booking         │
+├─────────────────────────────────────────┤
+│  [View Events] [My Bookings] [Profile]  │
+├─────────────────────────────────────────┤
+│                                          │
+│  ┌────────────────────────────────┐    │
+│  │ Rock Concert                    │    │
+│  │ Date: April 15, 2026            │    │
+│  │ Available: 250 seats            │    │
+│  │ Price: $25                      │    │
+│  │                    [Book Now >] │    │
+│  └────────────────────────────────┘    │
+│                                          │
+│  ┌────────────────────────────────┐    │
+│  │ Theater Play                    │    │
+│  │ Date: April 20, 2026            │    │
+│  │ Available: 50 seats             │    │
+│  │ Price: $40                      │    │
+│  │                    [Book Now >] │    │
+│  └────────────────────────────────┘    │
+│                                          │
+└─────────────────────────────────────────┘
+```
+
+### UI Polymorphism Benefits
+
+<Note>
+  Both ConsoleUI and GUIUI implement the same BaseUI interface, allowing the application to switch between them seamlessly without changing any other code.
+</Note>
+
+**Runtime Selection:**
+```python
+# Choose UI based on environment or user preference
+if args.ui == "console":
+    ui = ConsoleUI()
+else:
+    ui = GUIUI()
+
+# Facade works with any UI implementation
+facade = BookingFacade(booking_service, repository)
+
+# Application logic is UI-agnostic
+while True:
+    ui.show_menu()
+    choice = ui.get_input("Enter choice: ")
+    
+    if choice == "1":
+        events = facade.get_all_events()
+        ui.show_events(events)
+    # ...
+```
+
+## Interface Layer Architecture
+
+```mermaid
+graph TB
+    subgraph "Interface Layer"
+        A[BookingFacade]
+        B[BaseUI]
+        C[ConsoleUI]
+        D[GUIUI]
+    end
+    
+    subgraph "Domain Layer"
+        E[BookingService]
+        F[Domain Models]
+    end
+    
+    subgraph "Infrastructure Layer"
+        G[JSONRepository]
+        H[Logger]
+    end
+    
+    C -.implements.-> B
+    D -.implements.-> B
+    B --> A
+    A --> E
+    A --> G
+    E --> F
+    G --> F
+    A --> H
+    
+    style A fill:#2196F3
+    style B fill:#64B5F6
+    style E fill:#4CAF50
+    style G fill:#FF9800
+```
+
+## Design Patterns in Interface Layer
+
+### Facade Pattern
+
+**Purpose:** Provide simplified interface to complex subsystem
+
+**Benefits:**
+- Reduces coupling between UI and domain
+- Simplifies client code
+- Centralizes coordination logic
+
+### Strategy Pattern (via BaseUI)
+
+**Purpose:** Allow runtime selection of UI implementation
+
+**Benefits:**
+- Swap UI implementations without code changes
+- Support multiple platforms simultaneously
+- Easy to add new UI types
+
+### Template Method Pattern
+
+Common application flow implemented in BaseUI:
+
+```python
+class BaseUI:
+    def run_application(self):
+        """Template method defining application flow"""
+        while True:
+            self.show_menu()
+            choice = self.get_input("Enter choice: ")
+            
+            if choice == "1":
+                self.display_events()
+            elif choice == "2":
+                self.create_booking()
+            elif choice == "5":
+                break
+    
+    # Subclasses implement these
+    def show_menu(self):
+        raise NotImplementedError
+    
+    def get_input(self, prompt):
+        raise NotImplementedError
+```
+
+## Testing Interface Layer
+
+### Testing the Facade
+
+```python
+import pytest
+from unittest.mock import Mock
+from src.interface.facade import BookingFacade
+
+def test_facade_book_ticket():
+    # Mock dependencies
+    mock_service = Mock()
+    mock_repository = Mock()
+    
+    facade = BookingFacade(mock_service, mock_repository)
+    
+    # Test booking
+    result = facade.book_ticket_event_id(
+        user_id="user123",
+        event_id="event456",
+        ticket_count=2
+    )
+    
+    # Verify service was called correctly
+    mock_service.create_booking.assert_called_once()
+```
+
+### Testing UI Components
+
+```python
+import pytest
+from io import StringIO
+import sys
+from src.interface.console_ui import ConsoleUI
+
+def test_console_ui_show_menu(capsys):
+    ui = ConsoleUI()
+    ui.show_menu()
+    
+    captured = capsys.readouterr()
+    assert "1. View Events" in captured.out
+    assert "2. Book Ticket" in captured.out
+```
+
+## Extending the Interface Layer
+
+### Adding a Web UI
+
+To add a Flask-based web interface:
+
+```python
+from base_ui import BaseUI
+from flask import Flask, render_template, request
+
+class WebUI(BaseUI):
+    def __init__(self, facade):
+        self.app = Flask(__name__)
+        self.facade = facade
+        self._setup_routes()
+    
+    def _setup_routes(self):
+        @self.app.route('/')
+        def index():
+            return self.show_menu()
+        
+        @self.app.route('/events')
+        def events():
+            return self.show_events()
+    
+    def show_menu(self):
+        return render_template('menu.html')
+    
+    def show_events(self):
+        events = self.facade.get_all_events()
+        return render_template('events.html', events=events)
+```
+
+### Adding a REST API
+
+To add a REST API interface:
+
+```python
+from flask import Flask, jsonify, request
+
+class RestAPI:
+    def __init__(self, facade):
+        self.app = Flask(__name__)
+        self.facade = facade
+        self._setup_routes()
+    
+    def _setup_routes(self):
+        @self.app.route('/api/events', methods=['GET'])
+        def get_events():
+            events = self.facade.get_all_events()
+            return jsonify([e.to_dict() for e in events])
+        
+        @self.app.route('/api/bookings', methods=['POST'])
+        def create_booking():
+            data = request.json
+            result = self.facade.book_ticket_event_id(
+                user_id=data['user_id'],
+                event_id=data['event_id'],
+                ticket_count=data['ticket_count']
+            )
+            return jsonify(result.to_dict()), 201
+```
+
+## Interface Layer Summary
+
+| Component | Location | Purpose |
+|-----------|----------|--------|
+| **BookingFacade** | `src/interface/facade.py` | Simplified API for client applications |
+| **BaseUI** | `src/interface/base_ui.py` | Abstract UI interface definition |
+| **ConsoleUI** | `src/interface/console_ui.py` | Terminal-based text interface |
+| **GUIUI** | `src/interface/gui_ui.py` | Tkinter-based graphical interface |
+
+<CardGroup cols={2}>
+  <Card title="Architecture Overview" icon="arrow-left" href="/architecture/overview">
+    Return to architecture overview
+  </Card>
+  <Card title="Domain Layer" icon="arrow-left" href="/architecture/domain-layer">
+    Review core business logic
+  </Card>
+</CardGroup>

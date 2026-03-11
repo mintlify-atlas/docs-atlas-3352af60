@@ -1,0 +1,369 @@
+---
+title: 'Domain Layer'
+description: 'Core business logic, models, and rules of TBronirovanie'
+---
+
+## Overview
+
+The Domain Layer is the **heart of TBronirovanie**, containing all core business logic, entities, and rules. This layer is completely independent of external concerns like databases, UI frameworks, or third-party services.
+
+<Note>
+  The Domain Layer has zero dependencies on outer layers, making it highly testable and portable.
+</Note>
+
+## Domain Components
+
+### Models (Entities)
+
+Domain models represent core business concepts in the ticket booking system.
+
+<CardGroup cols={2}>
+  <Card title="User" icon="user">
+    Represents system users with verification status and personal information
+  </Card>
+  <Card title="Event" icon="calendar">
+    Represents bookable events with capacity and scheduling information
+  </Card>
+  <Card title="Ticket" icon="ticket">
+    Represents purchased tickets with type and pricing information
+  </Card>
+  <Card title="Booking" icon="book-bookmark">
+    Represents a booking transaction linking users, events, and tickets
+  </Card>
+</CardGroup>
+
+#### User Model
+
+**Location:** `src/domian/models/user.py:1`
+
+```python
+class User:
+    pass
+```
+
+The User model represents individuals interacting with the booking system. Users must be verified before they can make bookings.
+
+**Key Responsibilities:**
+- Store user identification information (name, passport)
+- Store contact details (address)
+- Track verification status
+
+<Accordion title="User Builder Pattern">
+  Users are constructed using the **UserBuilder** pattern located in `src/domian/builders.py:1`:
+  
+  ```python
+  class UserBuilder:
+      def set_name():
+          pass
+      
+      def set_passport():
+          pass
+  
+      def set_adress():
+          pass
+  
+      def build():
+          pass
+  ```
+  
+  This pattern allows flexible, step-by-step construction of User objects with validation at each step.
+</Accordion>
+
+#### Event Model
+
+**Location:** `src/domian/models/event.py:1`
+
+```python
+class Event:
+    pass
+```
+
+Events represent bookable activities or performances in the system.
+
+**Key Responsibilities:**
+- Store event details (name, date, venue)
+- Track available capacity
+- Manage seat allocation
+
+#### Ticket Model
+
+**Location:** `src/domian/models/ticket.py:1`
+
+```python
+class Ticket:
+    pass
+```
+
+Tickets represent purchased access to events with specific types and pricing.
+
+**Key Responsibilities:**
+- Define ticket type (VIP, Standard, Student, etc.)
+- Store pricing information
+- Link to associated event and booking
+
+<Accordion title="Ticket Factory Pattern">
+  Tickets are created using the **TicketFactory** pattern located in `src/domian/factories.py:1`:
+  
+  ```python
+  class TicketFactory:
+      def create_ticket():
+          pass
+  ```
+  
+  This centralizes ticket creation logic and ensures consistent ticket instantiation across the system.
+</Accordion>
+
+#### Booking Model
+
+**Location:** `src/domian/models/booking.py:1`
+
+```python
+class Booking:
+    pass
+```
+
+Bookings represent the transaction that connects users, events, and tickets.
+
+**Key Responsibilities:**
+- Link user to event through tickets
+- Track booking status (confirmed, cancelled)
+- Store booking timestamp
+
+### Services
+
+**Location:** `src/domian/services.py:1`
+
+```python
+class BookingService:
+    def create_booking():
+        pass
+
+    def cancel_booking():
+        pass
+
+    def check_availability():
+        pass
+```
+
+The **BookingService** encapsulates core business operations for managing bookings.
+
+<CardGroup cols={3}>
+  <Card title="create_booking()" icon="plus">
+    Validates user, checks availability, creates booking, and allocates tickets
+  </Card>
+  <Card title="cancel_booking()" icon="xmark">
+    Cancels existing booking and releases seats back to event capacity
+  </Card>
+  <Card title="check_availability()" icon="magnifying-glass">
+    Verifies if requested number of seats are available for an event
+  </Card>
+</CardGroup>
+
+#### Business Rules Enforced
+
+The BookingService enforces critical business rules:
+
+1. **User Verification**: Only verified users can create bookings
+2. **Seat Availability**: Bookings can only be created if sufficient seats exist
+3. **Valid Ticket Types**: Tickets must be of supported types
+4. **Capacity Management**: Event capacity is updated after each booking
+
+### Exceptions
+
+Domain-specific exceptions represent business rule violations:
+
+#### InvalidTicketTypeError
+
+**Location:** `src/domian/exceptions/invalid_ticket_type_error.py:1`
+
+```python
+class InvalidTicketTypeError:
+    pass
+```
+
+**Thrown when:** A booking attempts to use an unsupported or invalid ticket type.
+
+#### NotEnoughSeatError
+
+**Location:** `src/domian/exceptions/not_enough_seat_error.py:1`
+
+```python
+class NotEnoughSeatError:
+    pass
+```
+
+**Thrown when:** A booking requests more seats than are available for an event.
+
+#### UserUnverifiedError
+
+**Location:** `src/domian/exceptions/user_unverified_error.py:1`
+
+```python
+class UserUnverifiedError:
+    pass
+```
+
+**Thrown when:** An unverified user attempts to create a booking.
+
+<Note>
+  Domain exceptions are semantic and describe business problems, not technical failures. They help maintain clean separation between business logic and infrastructure concerns.
+</Note>
+
+### Design Patterns
+
+#### Builder Pattern
+
+**Location:** `src/domian/builders.py:1`
+
+The Builder pattern is used for constructing complex User objects:
+
+```python
+class UserBuilder:
+    def set_name():
+        pass
+    
+    def set_passport():
+        pass
+
+    def set_adress():
+        pass
+
+    def build():
+        pass
+```
+
+**Benefits:**
+- Step-by-step object construction
+- Validation at each step
+- Flexible and readable user creation
+- Separates construction from representation
+
+**Usage Example:**
+```python
+user = (UserBuilder()
+    .set_name("John Doe")
+    .set_passport("AB123456")
+    .set_adress("123 Main St")
+    .build())
+```
+
+#### Factory Pattern
+
+**Location:** `src/domian/factories.py:1`
+
+The Factory pattern centralizes Ticket creation:
+
+```python
+class TicketFactory:
+    def create_ticket():
+        pass
+```
+
+**Benefits:**
+- Centralized ticket creation logic
+- Consistent ticket initialization
+- Easy to extend with new ticket types
+- Encapsulates creation complexity
+
+**Usage Example:**
+```python
+ticket = TicketFactory.create_ticket(
+    ticket_type="VIP",
+    event=concert,
+    price=150.00
+)
+```
+
+## Domain Layer Principles
+
+### Dependency Rule
+
+<Note>
+  The Domain Layer depends ONLY on itself and standard Python libraries. It has NO dependencies on Infrastructure or Interface layers.
+</Note>
+
+This independence ensures:
+- **Portability**: Domain logic can run anywhere
+- **Testability**: No mocking of external dependencies needed
+- **Stability**: Changes in outer layers don't affect core business logic
+
+### Business Logic Isolation
+
+All business rules live exclusively in the Domain Layer:
+
+```python
+# ✓ Good: Business logic in domain service
+class BookingService:
+    def create_booking(self, user, event, ticket_count):
+        if not user.is_verified:
+            raise UserUnverifiedError()
+        
+        if event.available_seats < ticket_count:
+            raise NotEnoughSeatError()
+        
+        # Create booking...
+```
+
+```python
+# ✗ Bad: Business logic in UI or repository
+class ConsoleUI:
+    def book_ticket(self):
+        if not user.is_verified:  # Business logic in UI!
+            print("User not verified")
+```
+
+### Rich Domain Models
+
+Domain models should contain behavior, not just data:
+
+```python
+# ✓ Good: Model with behavior
+class Event:
+    def has_available_seats(self, count):
+        return self.available_seats >= count
+    
+    def reserve_seats(self, count):
+        if not self.has_available_seats(count):
+            raise NotEnoughSeatError()
+        self.available_seats -= count
+```
+
+## Testing the Domain Layer
+
+Because the Domain Layer has no external dependencies, testing is straightforward:
+
+```python
+import pytest
+from src.domian.services import BookingService
+from src.domian.exceptions import UserUnverifiedError
+
+def test_unverified_user_cannot_book():
+    service = BookingService()
+    unverified_user = User(is_verified=False)
+    
+    with pytest.raises(UserUnverifiedError):
+        service.create_booking(unverified_user, event, 2)
+```
+
+<Accordion title="Test Location">
+  Domain tests are located in `tests/test_domian.py`
+</Accordion>
+
+## Domain Layer Summary
+
+| Component | Location | Purpose |
+|-----------|----------|--------|
+| **Models** | `src/domian/models/` | Core business entities |
+| **Services** | `src/domian/services.py` | Business logic operations |
+| **Exceptions** | `src/domian/exceptions/` | Business rule violations |
+| **Builders** | `src/domian/builders.py` | Complex object construction |
+| **Factories** | `src/domian/factories.py` | Object creation patterns |
+
+<CardGroup cols={2}>
+  <Card title="Infrastructure Layer" icon="arrow-right" href="/architecture/infrastructure-layer">
+    Learn how domain models are persisted
+  </Card>
+  <Card title="Interface Layer" icon="arrow-right" href="/architecture/interface-layer">
+    See how users interact with domain logic
+  </Card>
+</CardGroup>

@@ -1,0 +1,117 @@
+---
+title: 'Builders & Factories'
+description: 'Object construction patterns for the TBronirovanie ticket booking system'
+---
+
+## Overview
+
+This module contains builder and factory pattern implementations for constructing domain objects. Builders provide a fluent interface for object creation, while factories encapsulate instantiation logic.
+
+---
+
+## UserBuilder
+
+`src/domian/builders.py:1`
+
+```python
+class UserBuilder:
+```
+
+A builder class for constructing User objects with a fluent interface.
+
+### Methods
+
+#### set_name()
+
+`src/domian/builders.py:2`
+
+```python
+def set_name():
+    pass
+```
+
+Sets the name for the user being built.
+
+<Note>
+This method is part of the builder pattern's fluent interface.
+</Note>
+
+---
+
+#### set_passport()
+
+`src/domian/builders.py:5`
+
+```python
+def set_passport():
+    pass
+```
+
+Sets the passport information for the user being built.
+
+<Note>
+Passport information is used for user verification.
+</Note>
+
+---
+
+#### set_adress()
+
+`src/domian/builders.py:8`
+
+```python
+def set_adress():
+    pass
+```
+
+Sets the address for the user being built.
+
+<Note>
+Note: The method name uses "adress" (as in source code).
+</Note>
+
+---
+
+#### build()
+
+`src/domian/builders.py:11`
+
+```python
+def build():
+    pass
+```
+
+Finalizes and returns the constructed User object.
+
+<Note>
+This method completes the building process and returns the final User instance.
+</Note>
+
+---
+
+## TicketFactory
+
+`src/domian/factories.py:1`
+
+```python
+class TicketFactory:
+```
+
+A factory class for creating Ticket objects.
+
+### Methods
+
+#### create_ticket()
+
+`src/domian/factories.py:2`
+
+```python
+def create_ticket():
+    pass
+```
+
+Creates and returns a new Ticket instance.
+
+<Note>
+This factory method encapsulates the ticket creation logic.
+</Note>

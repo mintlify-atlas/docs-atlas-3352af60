@@ -1,0 +1,186 @@
+---
+title: 'UI Implementations'
+description: 'Base UI abstraction and concrete implementations for console and GUI interfaces'
+---
+
+## Overview
+
+The TBronirovanie system uses an abstract base class to define the UI contract, with concrete implementations for different interface types. This design allows for flexible UI switching without changing business logic.
+
+---
+
+## BaseUI
+
+Abstract base class defining the interface contract for all UI implementations.
+
+**Source**: `src/interface/base_ui.py`
+
+### show_menu
+
+Displays the main menu to the user.
+
+```python
+show_menu()
+```
+
+**Location**: `src/interface/base_ui.py:2`
+
+<Info>
+  This is an abstract method that must be implemented by all concrete UI classes.
+</Info>
+
+---
+
+### show_events
+
+Displays the list of available events.
+
+```python
+show_events()
+```
+
+**Location**: `src/interface/base_ui.py:5`
+
+<ParamField path="events" type="list">
+  The list of events to display to the user
+</ParamField>
+
+---
+
+### get_input
+
+Retrieves user input from the interface.
+
+```python
+get_input()
+```
+
+<ResponseField name="input" type="string">
+  The user's input value
+</ResponseField>
+
+**Location**: `src/interface/base_ui.py:8`
+
+---
+
+### show_message
+
+Displays a message to the user.
+
+```python
+show_message()
+```
+
+<ParamField path="message" type="string">
+  The message content to display
+</ParamField>
+
+**Location**: `src/interface/base_ui.py:11`
+
+---
+
+### show_error
+
+Displays an error message to the user.
+
+```python
+show_error()
+```
+
+<ParamField path="error" type="string">
+  The error message to display
+</ParamField>
+
+**Location**: `src/interface/base_ui.py:14`
+
+---
+
+## ConsoleUI
+
+Console-based implementation of the UI interface.
+
+**Source**: `src/interface/console_ui.py`
+
+```python
+class ConsoleUI(BaseUI):
+    pass
+```
+
+**Location**: `src/interface/console_ui.py:3`
+
+This implementation provides a text-based command-line interface for the booking system. It inherits all methods from `BaseUI` and implements them using console I/O operations.
+
+<CodeGroup>
+```python Usage Example
+from src.interface.console_ui import ConsoleUI
+
+ui = ConsoleUI()
+ui.show_menu()
+user_choice = ui.get_input()
+```
+</CodeGroup>
+
+---
+
+## GUIUI
+
+Graphical user interface implementation using Tkinter.
+
+**Source**: `src/interface/gui_ui.py`
+
+```python
+class GUIUI(BaseUI):
+    pass
+```
+
+**Location**: `src/interface/gui_ui.py:4`
+
+This implementation provides a graphical interface for the booking system using Python's Tkinter library. It inherits all methods from `BaseUI` and implements them with GUI widgets and windows.
+
+<CodeGroup>
+```python Usage Example
+from src.interface.gui_ui import GUIUI
+
+ui = GUIUI()
+ui.show_menu()
+```
+</CodeGroup>
+
+<Note>
+  The GUI implementation uses Tkinter, Python's standard GUI library, ensuring cross-platform compatibility.
+</Note>
+
+---
+
+## UI Abstraction Pattern
+
+The UI implementation follows the **Strategy Pattern** and **Dependency Inversion Principle**:
+
+<CardGroup cols={2}>
+  <Card title="Abstract Interface" icon="shapes">
+    `BaseUI` defines the contract that all UI implementations must follow
+  </Card>
+  <Card title="Multiple Implementations" icon="window-restore">
+    Switch between console and GUI interfaces without changing business logic
+  </Card>
+  <Card title="Extensibility" icon="plus">
+    Easy to add new UI types (web, mobile) by extending `BaseUI`
+  </Card>
+  <Card title="Testability" icon="vial">
+    Mock UI implementations can be created for testing purposes
+  </Card>
+</CardGroup>
+
+---
+
+## Class Hierarchy
+
+```
+BaseUI (Abstract)
+├── ConsoleUI (Console Implementation)
+└── GUIUI (Tkinter GUI Implementation)
+```
+
+<Tip>
+  To switch between UI implementations, simply instantiate the desired UI class. The rest of the application will work seamlessly due to the common interface.
+</Tip>

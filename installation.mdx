@@ -1,0 +1,458 @@
+---
+title: 'Installation'
+description: 'Complete installation guide for TBronirovanie'
+---
+
+## Prerequisites
+
+Before installing TBronirovanie, ensure your system meets the following requirements:
+
+<CardGroup cols={2}>
+  <Card title="Python" icon="python">
+    Python 3.8 or higher
+  </Card>
+  
+  <Card title="pip" icon="box">
+    pip package manager
+  </Card>
+  
+  <Card title="Git" icon="git-alt">
+    Git for cloning the repository
+  </Card>
+  
+  <Card title="OS" icon="laptop">
+    Windows, macOS, or Linux
+  </Card>
+</CardGroup>
+
+## Installation Methods
+
+<Tabs>
+  <Tab title="Standard Installation">
+    ### Clone and Install
+    
+    <Steps>
+      <Step title="Clone the repository">
+        ```bash
+        git clone <repository-url>
+        cd TBronirovanie
+        ```
+      </Step>
+      
+      <Step title="Create a virtual environment (recommended)">
+        <CodeGroup>
+        ```bash macOS/Linux
+        python3 -m venv venv
+        source venv/bin/activate
+        ```
+        
+        ```bash Windows
+        python -m venv venv
+        venv\Scripts\activate
+        ```
+        </CodeGroup>
+        
+        <Note>
+          Using a virtual environment isolates TBronirovanie's dependencies from your system Python packages.
+        </Note>
+      </Step>
+      
+      <Step title="Install dependencies">
+        ```bash
+        pip install -r requirements.txt
+        ```
+      </Step>
+      
+      <Step title="Verify installation">
+        ```bash
+        python main.py --help
+        ```
+        
+        You should see the TBronirovanie help menu.
+      </Step>
+    </Steps>
+  </Tab>
+  
+  <Tab title="Development Installation">
+    ### Development Setup
+    
+    For contributors and developers who want to modify TBronirovanie:
+    
+    <Steps>
+      <Step title="Clone and navigate">
+        ```bash
+        git clone <repository-url>
+        cd TBronirovanie
+        ```
+      </Step>
+      
+      <Step title="Set up virtual environment">
+        ```bash
+        python3 -m venv venv
+        source venv/bin/activate  # On Windows: venv\Scripts\activate
+        ```
+      </Step>
+      
+      <Step title="Install in development mode">
+        ```bash
+        pip install -r requirements.txt
+        pip install -e .
+        ```
+        
+        The `-e` flag installs the package in editable mode, allowing you to make changes without reinstalling.
+      </Step>
+      
+      <Step title="Install development dependencies">
+        If you have a separate development requirements file:
+        
+        ```bash
+        pip install -r requirements-dev.txt
+        ```
+      </Step>
+      
+      <Step title="Run tests">
+        ```bash
+        pytest tests/
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Python Version Management
+
+### Checking Your Python Version
+
+```bash
+python --version
+# or
+python3 --version
+```
+
+<Warning>
+  TBronirovanie requires Python 3.8 or higher. Older versions may not be compatible.
+</Warning>
+
+### Installing Python
+
+<AccordionGroup>
+  <Accordion title="macOS">
+    **Using Homebrew:**
+    ```bash
+    brew install python@3.11
+    ```
+    
+    **Using pyenv (recommended for multiple versions):**
+    ```bash
+    brew install pyenv
+    pyenv install 3.11.0
+    pyenv global 3.11.0
+    ```
+  </Accordion>
+  
+  <Accordion title="Linux (Ubuntu/Debian)">
+    ```bash
+    sudo apt update
+    sudo apt install python3.11 python3.11-venv python3-pip
+    ```
+    
+    **Verify installation:**
+    ```bash
+    python3.11 --version
+    ```
+  </Accordion>
+  
+  <Accordion title="Windows">
+    1. Download Python from [python.org](https://www.python.org/downloads/)
+    2. Run the installer
+    3. **Important:** Check "Add Python to PATH" during installation
+    4. Verify installation:
+    ```bash
+    python --version
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Project Structure
+
+After installation, your TBronirovanie directory will look like this:
+
+```bash
+TBronirovanie/
+├── main.py                 # Application entry point
+├── requirements.txt        # Python dependencies
+├── README.md              # Project documentation
+├── src/
+│   ├── __init__.py
+│   ├── domian/            # Domain layer (business logic)
+│   │   ├── models/        # Core models
+│   │   │   ├── booking.py
+│   │   │   ├── event.py
+│   │   │   ├── ticket.py
+│   │   │   └── user.py
+│   │   ├── exceptions/    # Custom exceptions
+│   │   │   ├── invalid_ticket_type_error.py
+│   │   │   ├── not_enough_seat_error.py
+│   │   │   └── user_unverified_error.py
+│   │   ├── services.py    # BookingService
+│   │   ├── builders.py    # UserBuilder
+│   │   └── factories.py   # TicketFactory
+│   ├── infrastructure/    # Infrastructure layer
+│   │   ├── logger.py
+│   │   └── repositories/
+│   │       ├── base_repository.py
+│   │       └── json_repository.py
+│   └── interface/         # Interface layer
+│       ├── base_ui.py
+│       ├── console_ui.py
+│       ├── gui_ui.py
+│       └── facade.py      # BookingFacade
+└── tests/
+    └── test_domian.py
+```
+
+## Dependencies
+
+TBronirovanie's dependencies are managed through `requirements.txt`. While the current version may have minimal external dependencies, you can extend it with:
+
+### Common Extensions
+
+```txt requirements.txt
+# Core dependencies (example)
+python-dateutil>=2.8.0
+
+# GUI support (if using tkinter alternatives)
+PyQt5>=5.15.0
+
+# Database support
+sqlalchemy>=2.0.0
+
+# Data validation
+pydantic>=2.0.0
+
+# Logging
+loguru>=0.7.0
+
+# Testing
+pytest>=7.0.0
+pytest-cov>=4.0.0
+```
+
+### Installing Specific Dependencies
+
+```bash
+# Install a specific package
+pip install pydantic
+
+# Install with version constraint
+pip install "sqlalchemy>=2.0.0,<3.0.0"
+
+# Upgrade all packages
+pip install --upgrade -r requirements.txt
+```
+
+## Configuration
+
+### Environment Setup
+
+Create a configuration file for your TBronirovanie instance:
+
+```python config.py
+# config.py
+import os
+
+class Config:
+    # Repository settings
+    REPOSITORY_TYPE = os.getenv('REPOSITORY_TYPE', 'json')
+    DATA_PATH = os.getenv('DATA_PATH', './data')
+    
+    # UI settings
+    DEFAULT_UI = os.getenv('DEFAULT_UI', 'console')
+    
+    # Booking settings
+    MAX_TICKETS_PER_BOOKING = int(os.getenv('MAX_TICKETS_PER_BOOKING', '10'))
+    REQUIRE_USER_VERIFICATION = os.getenv('REQUIRE_USER_VERIFICATION', 'true').lower() == 'true'
+```
+
+### Environment Variables
+
+Create a `.env` file (optional):
+
+```bash .env
+REPOSITORY_TYPE=json
+DATA_PATH=./data
+DEFAULT_UI=console
+MAX_TICKETS_PER_BOOKING=10
+REQUIRE_USER_VERIFICATION=true
+```
+
+<Note>
+  Add `.env` to your `.gitignore` to keep configuration private.
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="ModuleNotFoundError">
+    **Problem:** Python can't find the TBronirovanie modules.
+    
+    **Solution:**
+    ```bash
+    # Ensure you're in the project root
+    cd TBronirovanie
+    
+    # Add to PYTHONPATH (temporary)
+    export PYTHONPATH="${PYTHONPATH}:$(pwd)"
+    
+    # Or install in editable mode
+    pip install -e .
+    ```
+  </Accordion>
+  
+  <Accordion title="Permission Denied Errors">
+    **Problem:** Insufficient permissions to install packages.
+    
+    **Solution:**
+    ```bash
+    # Use a virtual environment (recommended)
+    python3 -m venv venv
+    source venv/bin/activate
+    pip install -r requirements.txt
+    
+    # Or use --user flag (not recommended)
+    pip install --user -r requirements.txt
+    ```
+  </Accordion>
+  
+  <Accordion title="pip Not Found">
+    **Problem:** `pip` command not recognized.
+    
+    **Solution:**
+    ```bash
+    # Try using python -m pip instead
+    python -m pip install -r requirements.txt
+    
+    # Or install pip
+    python -m ensurepip --upgrade
+    ```
+  </Accordion>
+  
+  <Accordion title="Virtual Environment Activation Issues">
+    **Problem:** Virtual environment won't activate.
+    
+    **Solution (Windows PowerShell):**
+    ```powershell
+    # Enable script execution
+    Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+    
+    # Then activate
+    venv\Scripts\Activate.ps1
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Running TBronirovanie
+
+Once installed, you can run TBronirovanie in several ways:
+
+### Console Interface
+
+```bash
+python main.py --interface console
+```
+
+The console UI provides a text-based interface for:
+- Viewing available events
+- Creating bookings
+- Managing user profiles
+- Canceling reservations
+
+### GUI Interface
+
+```bash
+python main.py --interface gui
+```
+
+The GUI provides a graphical interface built with your preferred GUI framework.
+
+### Programmatic Usage
+
+Import and use TBronirovanie components in your own Python scripts:
+
+```python
+from src.domian.services import BookingService
+from src.domian.builders import UserBuilder
+from src.infrastructure.repositories.json_repository import JSONRepository
+
+# Initialize components
+repository = JSONRepository()
+service = BookingService()
+
+# Use the API
+user = UserBuilder().set_name("Alice").build()
+```
+
+## Updating TBronirovanie
+
+To update to the latest version:
+
+```bash
+# Pull latest changes
+git pull origin main
+
+# Update dependencies
+pip install --upgrade -r requirements.txt
+
+# Run tests to ensure everything works
+pytest tests/
+```
+
+## Uninstallation
+
+To remove TBronirovanie:
+
+<Steps>
+  <Step title="Deactivate virtual environment">
+    ```bash
+    deactivate
+    ```
+  </Step>
+  
+  <Step title="Remove the directory">
+    ```bash
+    cd ..
+    rm -rf TBronirovanie
+    ```
+  </Step>
+  
+  <Step title="Clean up virtual environment (if separate)">
+    If you created a virtual environment outside the project:
+    ```bash
+    rm -rf /path/to/venv
+    ```
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart Guide" icon="rocket" href="/quickstart">
+    Start building your first booking workflow
+  </Card>
+  
+  <Card title="Architecture Overview" icon="diagram-project" href="/architecture/overview">
+    Understand TBronirovanie's design patterns
+  </Card>
+  
+  <Card title="API Reference" icon="book" href="/api/models">
+    Explore all available classes and methods
+  </Card>
+  
+  <Card title="Guides" icon="book-open" href="/guides/booking-tickets">
+    Learn how to use TBronirovanie
+  </Card>
+</CardGroup>
+
+<Note>
+  Successfully installed? Head over to the [Quickstart](/quickstart) to create your first booking in under 5 minutes!
+</Note>

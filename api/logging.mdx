@@ -1,0 +1,203 @@
+---
+title: 'Logging'
+description: 'Logging infrastructure and configuration for TBronirovanie'
+---
+
+## Overview
+
+The logging module provides centralized logging configuration for the TBronirovanie ticket booking system. It enables consistent logging across all application components.
+
+**Location:** `src/infrastructure/logger.py:1`
+
+---
+
+## Logger Configuration
+
+The logger configuration module sets up logging infrastructure for the application.
+
+### Module Contents
+
+```python
+# настройка логгера
+```
+
+**Translation:** Logger configuration (Russian: "настройка логгера")
+
+### Purpose
+
+This module handles:
+- Logger initialization
+- Log level configuration
+- Log format specification
+- Output destination setup (console, file, etc.)
+
+---
+
+## Usage
+
+### Basic Import
+
+```python
+from src.infrastructure.logger import logger
+
+# Use logger throughout the application
+logger.info("Booking created successfully")
+logger.error("Failed to process payment")
+logger.debug("Database query executed")
+```
+
+### Common Logging Patterns
+
+<CodeGroup>
+
+```python Info Logging
+from src.infrastructure.logger import logger
+
+# Log informational messages
+logger.info("User logged in successfully")
+logger.info(f"Ticket booked: {ticket_id}")
+```
+
+```python Error Logging
+from src.infrastructure.logger import logger
+
+try:
+    # Some operation
+    process_booking()
+except Exception as e:
+    logger.error(f"Booking failed: {str(e)}")
+    logger.exception("Full traceback:")  # Includes stack trace
+```
+
+```python Debug Logging
+from src.infrastructure.logger import logger
+
+# Detailed diagnostic information
+logger.debug(f"Repository state: {repository.get_state()}")
+logger.debug(f"Request parameters: {params}")
+```
+
+```python Warning Logging
+from src.infrastructure.logger import logger
+
+# Non-critical issues
+logger.warning("Payment gateway response delayed")
+logger.warning(f"Seat {seat_id} availability uncertain")
+```
+
+</CodeGroup>
+
+---
+
+## Log Levels
+
+Standard Python logging levels are supported:
+
+<ResponseField name="DEBUG" type="level">
+  Detailed diagnostic information for troubleshooting
+  
+  **Use case:** Development and debugging
+</ResponseField>
+
+<ResponseField name="INFO" type="level">
+  General informational messages about application flow
+  
+  **Use case:** Normal operations tracking
+</ResponseField>
+
+<ResponseField name="WARNING" type="level">
+  Indication of potential issues or unexpected situations
+  
+  **Use case:** Non-critical problems that don't stop execution
+</ResponseField>
+
+<ResponseField name="ERROR" type="level">
+  Error events that might still allow the application to continue
+  
+  **Use case:** Operation failures, recoverable errors
+</ResponseField>
+
+<ResponseField name="CRITICAL" type="level">
+  Severe error events that may cause application termination
+  
+  **Use case:** System failures, unrecoverable errors
+</ResponseField>
+
+---
+
+## Integration with Components
+
+The logger is used throughout TBronirovanie:
+
+### Domain Layer
+```python
+from src.infrastructure.logger import logger
+
+class BookingService:
+    def create_booking(self, user_id, event_id):
+        logger.info(f"Creating booking for user {user_id}, event {event_id}")
+        # Business logic
+        logger.info("Booking created successfully")
+```
+
+### Repository Layer
+```python
+from src.infrastructure.logger import logger
+from src.infrastructure.repositories.json_repository import JSONRepository
+
+class BookingRepository(JSONRepository):
+    def save(self, booking):
+        logger.debug(f"Saving booking: {booking.id}")
+        # Save logic
+        logger.info("Booking persisted to storage")
+```
+
+### API Layer
+```python
+from src.infrastructure.logger import logger
+
+def handle_booking_request(request):
+    logger.info(f"Received booking request from {request.client}")
+    try:
+        result = process_booking(request)
+        logger.info("Booking request processed successfully")
+        return result
+    except Exception as e:
+        logger.error(f"Booking request failed: {str(e)}")
+        raise
+```
+
+---
+
+## Best Practices
+
+<Warning>
+  Avoid logging sensitive information such as passwords, credit card numbers, or personal identification data.
+</Warning>
+
+<Tip>
+  Use f-strings or format() for log messages to provide context-rich logging that aids in debugging and monitoring.
+</Tip>
+
+<Info>
+  Configure appropriate log levels for different environments:
+  - **Development:** DEBUG level for maximum visibility
+  - **Production:** INFO or WARNING level to reduce noise
+</Info>
+
+### Structured Logging Example
+
+```python
+from src.infrastructure.logger import logger
+
+# Good: Structured with context
+logger.info(f"Booking created", extra={
+    'booking_id': booking.id,
+    'user_id': user.id,
+    'event_id': event.id,
+    'timestamp': datetime.now()
+})
+
+# Avoid: Vague messages
+logger.info("Success")  # Too generic
+```

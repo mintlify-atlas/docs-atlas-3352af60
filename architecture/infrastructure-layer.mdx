@@ -1,0 +1,399 @@
+---
+title: 'Infrastructure Layer'
+description: 'Data persistence, logging, and external service integrations'
+---
+
+## Overview
+
+The Infrastructure Layer handles **technical concerns** that support the Domain Layer, including data persistence, logging, and integration with external services. This layer implements interfaces defined by the Domain Layer while keeping implementation details isolated.
+
+<Note>
+  The Infrastructure Layer depends on the Domain Layer but is independent from the Interface Layer. It provides concrete implementations of abstract contracts.
+</Note>
+
+## Infrastructure Components
+
+<CardGroup cols={2}>
+  <Card title="Repositories" icon="database">
+    Handle data persistence and retrieval for domain entities
+  </Card>
+  <Card title="Logger" icon="file-lines">
+    Centralized logging configuration for system monitoring
+  </Card>
+</CardGroup>
+
+## Repository Pattern
+
+The repository pattern abstracts data access, allowing the Domain Layer to work with entities without knowing storage details.
+
+### BaseRepository
+
+**Location:** `src/infrastructure/repositories/base_repository.py:1`
+
+```python
+class BaseRepository:
+    def save():
+        pass
+
+    def load():
+        pass
+
+    def delete():
+        pass
+```
+
+The **BaseRepository** defines the abstract interface for all repository implementations. This contract ensures that any storage mechanism (JSON, SQL, NoSQL, in-memory) provides the same core operations.
+
+#### Core Operations
+
+<Accordion title="save()">
+  **Purpose:** Persist a domain entity to storage
+  
+  **Parameters:** Entity object (User, Event, Booking, Ticket)
+  
+  **Returns:** Success confirmation or raises exception
+  
+  **Example Usage:**
+  ```python
+  repository = JSONRepository()
+  user = User(name="John Doe", is_verified=True)
+  repository.save(user)
+  ```
+</Accordion>
+
+<Accordion title="load()">
+  **Purpose:** Retrieve a domain entity from storage
+  
+  **Parameters:** Entity identifier (ID, UUID, key)
+  
+  **Returns:** Entity object or None if not found
+  
+  **Example Usage:**
+  ```python
+  repository = JSONRepository()
+  user = repository.load(user_id="12345")
+  if user:
+      print(f"Found user: {user.name}")
+  ```
+</Accordion>
+
+<Accordion title="delete()">
+  **Purpose:** Remove a domain entity from storage
+  
+  **Parameters:** Entity identifier or entity object
+  
+  **Returns:** Success confirmation or raises exception
+  
+  **Example Usage:**
+  ```python
+  repository = JSONRepository()
+  repository.delete(user_id="12345")
+  ```
+</Accordion>
+
+### JSONRepository
+
+**Location:** `src/infrastructure/repositories/json_repository.py:3`
+
+```python
+from base_repository import BaseRepository
+
+class JSONRepository(BaseRepository):
+    pass
+```
+
+The **JSONRepository** is a concrete implementation that persists domain entities to JSON files on the filesystem.
+
+#### Implementation Details
+
+**Storage Format:** JSON files with structured entity data
+
+**File Organization:**
+```
+data/
+├── users.json         # All user entities
+├── events.json        # All event entities
+├── bookings.json      # All booking entities
+└── tickets.json       # All ticket entities
+```
+
+**Benefits:**
+- Simple file-based storage
+- Human-readable format
+- No database setup required
+- Easy for development and testing
+- Version control friendly
+
+**Limitations:**
+- Not suitable for high-concurrency scenarios
+- Limited query capabilities
+- Performance degrades with large datasets
+- No transaction support
+
+<Note>
+  JSONRepository is ideal for prototyping, development, and small-scale deployments. For production systems with high traffic, consider implementing a DatabaseRepository using SQLAlchemy or similar ORM.
+</Note>
+
+### Repository Pattern Benefits
+
+<CardGroup cols={2}>
+  <Card title="Abstraction" icon="layer-group">
+    Domain Layer works with repositories through abstract interface, not concrete implementations
+  </Card>
+  <Card title="Swappability" icon="arrows-rotate">
+    Easy to switch from JSON to SQL database without changing business logic
+  </Card>
+  <Card title="Testability" icon="flask">
+    Can use in-memory repository for fast unit tests without file I/O
+  </Card>
+  <Card title="Separation" icon="scissors">
+    Storage concerns completely separated from business logic
+  </Card>
+</CardGroup>
+
+## Logger Configuration
+
+**Location:** `src/infrastructure/logger.py:1`
+
+```python
+# настройка логгера
+```
+
+The logger module provides centralized logging configuration for the entire application.
+
+### Logging Responsibilities
+
+<Accordion title="Application Events">
+  Log significant application events:
+  - User registration and authentication
+  - Booking creation and cancellation
+  - System startup and shutdown
+  
+  ```python
+  logger.info("Booking created successfully", booking_id=booking.id)
+  ```
+</Accordion>
+
+<Accordion title="Error Tracking">
+  Capture and log errors for debugging:
+  - Domain exceptions (UserUnverifiedError, NotEnoughSeatError)
+  - Infrastructure failures (file I/O errors, network issues)
+  - Unexpected system errors
+  
+  ```python
+  logger.error("Failed to save booking", error=str(e), booking_id=booking.id)
+  ```
+</Accordion>
+
+<Accordion title="Performance Monitoring">
+  Track performance metrics:
+  - Repository operation durations
+  - Service method execution times
+  - API response times
+  
+  ```python
+  logger.debug("Repository load completed", duration_ms=elapsed_time)
+  ```
+</Accordion>
+
+<Accordion title="Audit Trail">
+  Maintain audit logs for compliance:
+  - User actions (bookings, cancellations)
+  - Data modifications
+  - Access patterns
+  
+  ```python
+  logger.audit("User cancelled booking", user_id=user.id, booking_id=booking.id)
+  ```
+</Accordion>
+
+### Logging Best Practices
+
+**Structured Logging:**
+```python
+# ✓ Good: Structured with context
+logger.info(
+    "Booking created",
+    user_id=user.id,
+    event_id=event.id,
+    ticket_count=ticket_count
+)
+
+# ✗ Bad: Unstructured string interpolation
+logger.info(f"Booking created for user {user.id}")
+```
+
+**Appropriate Log Levels:**
+- `DEBUG`: Detailed diagnostic information for development
+- `INFO`: General informational messages about application flow
+- `WARNING`: Potentially harmful situations or deprecated usage
+- `ERROR`: Error events that might still allow the application to continue
+- `CRITICAL`: Severe errors causing application failure
+
+## Infrastructure Layer Architecture
+
+```mermaid
+graph TB
+    subgraph "Infrastructure Layer"
+        A[JSONRepository]
+        B[BaseRepository Interface]
+        C[Logger]
+    end
+    
+    subgraph "Domain Layer"
+        D[BookingService]
+        E[Domain Models]
+        F[Exceptions]
+    end
+    
+    A -.implements.-> B
+    D --> B
+    D --> E
+    A --> E
+    A --> C
+    D --> C
+    D --> F
+    A --> F
+    
+    style B fill:#FFD700
+    style D fill:#4CAF50
+    style A fill:#FF9800
+```
+
+## Dependency Inversion Principle
+
+The Infrastructure Layer demonstrates the **Dependency Inversion Principle**:
+
+<Note>
+  High-level modules (Domain) should not depend on low-level modules (Infrastructure). Both should depend on abstractions (BaseRepository interface).
+</Note>
+
+**Traditional Approach (Wrong):**
+```python
+# Domain depends on concrete infrastructure
+class BookingService:
+    def __init__(self):
+        self.repository = JSONRepository()  # ✗ Tight coupling!
+```
+
+**Clean Architecture Approach (Correct):**
+```python
+# Domain depends on abstraction
+class BookingService:
+    def __init__(self, repository: BaseRepository):
+        self.repository = repository  # ✓ Loose coupling!
+
+# Infrastructure implements abstraction
+class JSONRepository(BaseRepository):
+    def save(self, entity):
+        # Implementation...
+```
+
+## Extending Infrastructure
+
+### Adding a Database Repository
+
+To add SQL database support:
+
+```python
+from base_repository import BaseRepository
+import sqlalchemy
+
+class DatabaseRepository(BaseRepository):
+    def __init__(self, connection_string):
+        self.engine = sqlalchemy.create_engine(connection_string)
+    
+    def save(self, entity):
+        # SQL implementation
+        with self.engine.connect() as conn:
+            # Serialize entity to SQL INSERT
+            pass
+    
+    def load(self, entity_id):
+        # SQL implementation
+        with self.engine.connect() as conn:
+            # SELECT and deserialize to entity
+            pass
+    
+    def delete(self, entity_id):
+        # SQL implementation
+        with self.engine.connect() as conn:
+            # DELETE query
+            pass
+```
+
+**No changes required in Domain Layer!** Simply inject DatabaseRepository instead of JSONRepository.
+
+### Adding External Service Integration
+
+For email notifications, payment processing, or external APIs:
+
+```python
+class EmailService:
+    def send_booking_confirmation(self, user, booking):
+        # Integration with email service
+        pass
+
+class PaymentGateway:
+    def process_payment(self, amount, card_info):
+        # Integration with payment provider
+        pass
+```
+
+These services belong in Infrastructure Layer because they handle external technical concerns.
+
+## Testing Infrastructure Layer
+
+### Unit Testing Repositories
+
+```python
+import pytest
+import tempfile
+from src.infrastructure.repositories.json_repository import JSONRepository
+from src.domian.models.user import User
+
+def test_json_repository_save_and_load():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        repo = JSONRepository(data_dir=tmpdir)
+        
+        user = User(name="John Doe", is_verified=True)
+        repo.save(user)
+        
+        loaded_user = repo.load(user.id)
+        assert loaded_user.name == "John Doe"
+        assert loaded_user.is_verified == True
+```
+
+### Integration Testing
+
+```python
+def test_booking_service_with_json_repository():
+    repo = JSONRepository()
+    service = BookingService(repository=repo)
+    
+    user = User(name="Jane Doe", is_verified=True)
+    event = Event(name="Concert", available_seats=100)
+    
+    booking = service.create_booking(user, event, ticket_count=2)
+    
+    # Verify persistence
+    loaded_booking = repo.load(booking.id)
+    assert loaded_booking is not None
+```
+
+## Infrastructure Layer Summary
+
+| Component | Location | Purpose |
+|-----------|----------|--------|
+| **BaseRepository** | `src/infrastructure/repositories/base_repository.py` | Abstract repository interface |
+| **JSONRepository** | `src/infrastructure/repositories/json_repository.py` | File-based persistence implementation |
+| **Logger** | `src/infrastructure/logger.py` | Centralized logging configuration |
+
+<CardGroup cols={2}>
+  <Card title="Domain Layer" icon="arrow-left" href="/architecture/domain-layer">
+    Review business logic and models
+  </Card>
+  <Card title="Interface Layer" icon="arrow-right" href="/architecture/interface-layer">
+    Explore user interfaces and facade
+  </Card>
+</CardGroup>

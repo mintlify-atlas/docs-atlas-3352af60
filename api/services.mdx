@@ -1,0 +1,71 @@
+---
+title: 'Services'
+description: 'Business logic services for the TBronirovanie ticket booking system'
+---
+
+## Overview
+
+The services module contains business logic classes that orchestrate operations across domain models. These services handle complex workflows and enforce business rules.
+
+---
+
+## BookingService
+
+`src/domian/services.py:1`
+
+```python
+class BookingService:
+```
+
+The main service class for managing ticket booking operations.
+
+### Methods
+
+#### create_booking()
+
+`src/domian/services.py:2`
+
+```python
+def create_booking():
+    pass
+```
+
+Creates a new booking in the system.
+
+<Note>
+This method handles the creation workflow for new bookings.
+</Note>
+
+---
+
+#### cancel_booking()
+
+`src/domian/services.py:5`
+
+```python
+def cancel_booking():
+    pass
+```
+
+Cancels an existing booking.
+
+<Note>
+This method manages the cancellation process for bookings.
+</Note>
+
+---
+
+#### check_availability()
+
+`src/domian/services.py:8`
+
+```python
+def check_availability():
+    pass
+```
+
+Checks the availability of tickets for booking.
+
+<Note>
+This method verifies seat availability before booking confirmation.
+</Note>

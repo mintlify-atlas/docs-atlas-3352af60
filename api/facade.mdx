@@ -1,0 +1,87 @@
+---
+title: 'BookingFacade'
+description: 'Facade pattern implementation for simplified ticket booking operations'
+---
+
+## Overview
+
+The `BookingFacade` class provides a simplified interface to the ticket booking system, implementing the Facade design pattern. It abstracts the complexity of interactions between the booking service and repository layers.
+
+**Source**: `src/interface/facade.py`
+
+---
+
+## BookingFacade
+
+### Constructor
+
+Initializes the BookingFacade with required dependencies.
+
+```python
+__init__(bookingService, repository)
+```
+
+<ParamField path="bookingService" type="BookingService" required>
+  The booking service instance that handles business logic for ticket reservations
+</ParamField>
+
+<ParamField path="repository" type="Repository" required>
+  The repository instance for data persistence and retrieval operations
+</ParamField>
+
+**Location**: `src/interface/facade.py:2`
+
+---
+
+### book_ticket_event_id
+
+Books a ticket for a specific event using the event identifier.
+
+```python
+book_ticket_event_id()
+```
+
+<ResponseField name="result" type="object">
+  The booking result containing confirmation details
+</ResponseField>
+
+**Location**: `src/interface/facade.py:5`
+
+<Note>
+  This method simplifies the booking process by handling all intermediate steps between receiving an event ID and completing the reservation.
+</Note>
+
+---
+
+### get_all_events
+
+Retrieves all available events from the system.
+
+```python
+get_all_events()
+```
+
+<ResponseField name="events" type="list">
+  A list of all available events in the booking system
+</ResponseField>
+
+**Location**: `src/interface/facade.py:8`
+
+---
+
+## Design Pattern
+
+The `BookingFacade` implements the **Facade Pattern**, which:
+
+- Provides a unified interface to a set of interfaces in the booking subsystem
+- Defines a higher-level interface that makes the subsystem easier to use
+- Decouples the client code from the complexity of the booking and repository layers
+
+<CardGroup cols={2}>
+  <Card title="Simplified API" icon="layer-group">
+    Reduces complexity by providing simple methods for common operations
+  </Card>
+  <Card title="Loose Coupling" icon="link-slash">
+    Client code depends only on the facade, not on internal components
+  </Card>
+</CardGroup>

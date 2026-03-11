@@ -1,0 +1,418 @@
+---
+title: 'Ticket Types'
+description: 'Understanding ticket categories and the Factory pattern for ticket creation'
+---
+
+## Overview
+
+TBronirovanie supports multiple ticket types to accommodate different customer segments and pricing tiers. The system implements the **Factory pattern** for creating ticket instances, ensuring consistent ticket creation and validation.
+
+## Ticket Model
+
+The `Ticket` class represents a bookable ticket:
+
+```python
+from src.domian.models.ticket import Ticket
+
+class Ticket:
+    # Domain model representing a ticket
+    # Contains ticket type, price, and associated event
+    pass
+```
+
+**Location:** src/domian/models/ticket.py:1
+
+## Supported Ticket Types
+
+The system supports four standard ticket categories:
+
+<Accordion title="Standard Tickets">
+  General admission tickets with standard pricing:
+  
+  - **Use case:** Regular attendees
+  - **Features:** Standard seating, basic amenities
+  - **Pricing:** Base ticket price
+  
+  ```python
+  tickets = TicketFactory.create_ticket("Standard", quantity=2)
+  ```
+</Accordion>
+
+<Accordion title="VIP Tickets">
+  Premium tickets with enhanced benefits:
+  
+  - **Use case:** Premium customers seeking elevated experience
+  - **Features:** Premium seating, exclusive access, enhanced amenities
+  - **Pricing:** 2-3x standard ticket price
+  
+  ```python
+  tickets = TicketFactory.create_ticket("VIP", quantity=2)
+  ```
+</Accordion>
+
+<Accordion title="Student Tickets">
+  Discounted tickets for students:
+  
+  - **Use case:** Students with valid student ID
+  - **Features:** Standard seating, student discount
+  - **Pricing:** 20-30% discount from standard price
+  - **Requirements:** Valid student identification
+  
+  ```python
+  tickets = TicketFactory.create_ticket("Student", quantity=1)
+  ```
+</Accordion>
+
+<Accordion title="Senior Tickets">
+  Discounted tickets for senior citizens:
+  
+  - **Use case:** Seniors (typically 65+)
+  - **Features:** Standard seating, senior discount
+  - **Pricing:** 15-25% discount from standard price
+  - **Requirements:** Age verification
+  
+  ```python
+  tickets = TicketFactory.create_ticket("Senior", quantity=2)
+  ```
+</Accordion>
+
+## Factory Pattern Implementation
+
+The **Factory pattern** encapsulates ticket creation logic, providing a centralized mechanism for instantiating tickets:
+
+```python
+from src.domian.factories import TicketFactory
+
+class TicketFactory:
+    def create_ticket(ticket_type, quantity):
+        # Creates ticket instances based on type
+        # Validates ticket type
+        # Sets appropriate pricing
+        # Returns Ticket object or list of Tickets
+        pass
+```
+
+**Location:** src/domian/factories.py:1
+
+<Info>
+  The Factory pattern centralizes object creation, making it easier to add new ticket types without modifying client code.
+</Info>
+
+## Creating Tickets
+
+### Single Ticket Creation
+
+```python
+from src.domian.factories import TicketFactory
+
+# Create a single VIP ticket
+ticket = TicketFactory.create_ticket("VIP", quantity=1)
+```
+
+### Multiple Tickets
+
+```python
+# Create multiple standard tickets
+tickets = TicketFactory.create_ticket("Standard", quantity=5)
+```
+
+### Complete Example
+
+```python
+from src.domian.factories import TicketFactory
+from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+
+try:
+    # Create VIP tickets
+    vip_tickets = TicketFactory.create_ticket("VIP", 2)
+    
+    # Create student tickets
+    student_tickets = TicketFactory.create_ticket("Student", 3)
+    
+    # Create senior tickets
+    senior_tickets = TicketFactory.create_ticket("Senior", 1)
+    
+except InvalidTicketTypeError as e:
+    print(f"Invalid ticket type: {e}")
+```
+
+## Ticket Creation Workflow
+
+<Steps>
+  <Step title="Determine Ticket Type">
+    Identify the appropriate ticket category:
+    
+    ```python
+    ticket_type = "VIP"  # or "Standard", "Student", "Senior"
+    ```
+  </Step>
+
+  <Step title="Specify Quantity">
+    Determine how many tickets to create:
+    
+    ```python
+    quantity = 2
+    ```
+  </Step>
+
+  <Step title="Call Factory Method">
+    Use the `TicketFactory` to create tickets:
+    
+    ```python
+    tickets = TicketFactory.create_ticket(ticket_type, quantity)
+    ```
+    
+    <Note>
+      The factory validates the ticket type and raises `InvalidTicketTypeError` if invalid.
+    </Note>
+  </Step>
+
+  <Step title="Use in Booking">
+    Pass the tickets to the booking service:
+    
+    ```python
+    booking = facade.book_ticket_event_id(
+        event_id=event.id,
+        user=user,
+        tickets=tickets
+    )
+    ```
+  </Step>
+</Steps>
+
+## Error Handling
+
+### InvalidTicketTypeError
+
+Raised when requesting an unsupported ticket type:
+
+```python
+from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+
+try:
+    # Attempting to create invalid ticket type
+    tickets = TicketFactory.create_ticket("PREMIUM_PLUS", 2)
+except InvalidTicketTypeError as e:
+    print(f"Error: {e}")
+    print("Valid types: Standard, VIP, Student, Senior")
+```
+
+**Location:** src/domian/exceptions/invalid_ticket_type_error.py:1
+
+**When it occurs:**
+- Ticket type string doesn't match valid types
+- Typo in ticket type name (e.g., "Vip" instead of "VIP")
+- Using deprecated ticket type
+
+**Valid ticket types:**
+- `"Standard"`
+- `"VIP"`
+- `"Student"`
+- `"Senior"`
+
+<Note>
+  Ticket type names are case-sensitive. Use exact capitalization as shown above.
+</Note>
+
+## Pricing Structure
+
+Each ticket type has associated pricing:
+
+```python
+# Example pricing structure (configured per event)
+pricing = {
+    "Standard": 50.00,
+    "VIP": 150.00,
+    "Student": 35.00,  # 30% discount
+    "Senior": 40.00    # 20% discount
+}
+
+# Factory applies pricing during ticket creation
+tickets = TicketFactory.create_ticket("VIP", 2)
+# tickets[0].price = 150.00
+# tickets[1].price = 150.00
+```
+
+## Factory Pattern Benefits
+
+The Factory pattern provides several advantages:
+
+<Accordion title="Centralized Creation Logic">
+  All ticket creation logic is in one place:
+  
+  ```python
+  # Factory handles all complexity
+  tickets = TicketFactory.create_ticket("VIP", 2)
+  ```
+  
+  versus manual creation:
+  
+  ```python
+  # Manual creation requires understanding Ticket internals
+  ticket1 = Ticket()
+  ticket1.type = "VIP"
+  ticket1.price = 150.00
+  # ... many more lines
+  ```
+</Accordion>
+
+<Accordion title="Type Validation">
+  Factory validates ticket types automatically:
+  
+  ```python
+  # Invalid type raises error immediately
+  tickets = TicketFactory.create_ticket("INVALID", 1)
+  # Raises InvalidTicketTypeError
+  ```
+</Accordion>
+
+<Accordion title="Consistent Object Creation">
+  Factory ensures all tickets are created consistently:
+  
+  - Correct pricing applied
+  - Required fields populated
+  - Business rules enforced
+</Accordion>
+
+<Accordion title="Easy to Extend">
+  Adding new ticket types requires minimal changes:
+  
+  ```python
+  class TicketFactory:
+      def create_ticket(ticket_type, quantity):
+          # Add new type here
+          if ticket_type == "Group":
+              return create_group_ticket(quantity)
+          # ... existing types
+  ```
+</Accordion>
+
+## Integration with Booking Workflow
+
+Tickets are created and used in the booking workflow:
+
+```python
+from src.domian.builders import UserBuilder
+from src.domian.factories import TicketFactory
+from src.interface.facade import BookingFacade
+
+# Create verified user
+user = (UserBuilder()
+    .set_name("John Doe")
+    .set_passport("AB123456")
+    .set_adress("123 Main St")
+    .build())
+
+# Get available events
+events = facade.get_all_events()
+event = events[0]
+
+# Create tickets using factory
+tickets = TicketFactory.create_ticket("VIP", 2)
+
+# Complete booking
+booking = facade.book_ticket_event_id(
+    event_id=event.id,
+    user=user,
+    tickets=tickets
+)
+
+print(f"Booked {len(tickets)} VIP tickets")
+print(f"Total cost: ${sum(t.price for t in tickets)}")
+```
+
+## Seat Inventory by Type
+
+Events maintain separate seat inventory for each ticket type:
+
+```python
+class Event:
+    seat_inventory = {
+        "Standard": 3000,
+        "VIP": 1500,
+        "Student": 500,
+        "Senior": 200
+    }
+
+# Check availability for specific type
+booking_service.check_availability(
+    event_id=event.id,
+    ticket_type="VIP",
+    quantity=2
+)
+```
+
+<Info>
+  Each ticket type has independent inventory. An event may be sold out for VIP tickets but still have Standard tickets available.
+</Info>
+
+## Discounts and Verification
+
+### Student Ticket Verification
+
+```python
+# Create student tickets
+student_tickets = TicketFactory.create_ticket("Student", 1)
+
+# Verification required at booking
+if not user.has_valid_student_id:
+    raise VerificationError("Student ID required for student tickets")
+```
+
+### Senior Ticket Verification
+
+```python
+# Create senior tickets
+senior_tickets = TicketFactory.create_ticket("Senior", 2)
+
+# Age verification required
+if user.age < 65:
+    raise VerificationError("Must be 65+ for senior tickets")
+```
+
+## Best Practices
+
+<Steps>
+  <Step title="Use Factory Method">
+    Always create tickets through `TicketFactory.create_ticket()`:
+    
+    ```python
+    # Good
+    tickets = TicketFactory.create_ticket("VIP", 2)
+    
+    # Avoid direct instantiation
+    ticket = Ticket()  # Don't do this
+    ```
+  </Step>
+
+  <Step title="Handle InvalidTicketTypeError">
+    Wrap factory calls in try-catch blocks:
+    
+    ```python
+    try:
+        tickets = TicketFactory.create_ticket(user_input, quantity)
+    except InvalidTicketTypeError:
+        print("Please select a valid ticket type")
+    ```
+  </Step>
+
+  <Step title="Verify Discounted Tickets">
+    Validate eligibility for student and senior tickets before booking.
+  </Step>
+
+  <Step title="Check Type-Specific Availability">
+    Verify availability for the specific ticket type:
+    
+    ```python
+    booking_service.check_availability(
+        event_id, "VIP", quantity
+    )
+    ```
+  </Step>
+</Steps>
+
+## Related Concepts
+
+- [Booking Workflow](/concepts/booking-workflow) - Complete booking process using tickets
+- [Event Management](/concepts/event-management) - Events with type-specific seat inventory
+- [User Management](/concepts/user-management) - User verification for discounted tickets

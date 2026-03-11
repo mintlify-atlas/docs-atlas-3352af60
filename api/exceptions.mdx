@@ -1,0 +1,80 @@
+---
+title: 'Exceptions'
+description: 'Custom exception classes for the TBronirovanie ticket booking system'
+---
+
+## Overview
+
+The exceptions module contains custom error classes that represent specific failure scenarios in the ticket booking system. These exceptions enable precise error handling and provide meaningful feedback for error conditions.
+
+---
+
+## InvalidTicketTypeError
+
+`src/domian/exceptions/invalid_ticket_type_error.py:1`
+
+```python
+class InvalidTicketTypeError:
+    pass
+```
+
+Raised when an invalid or unsupported ticket type is specified.
+
+<Warning>
+This exception indicates that the requested ticket type does not exist or is not valid for the given event.
+</Warning>
+
+**Usage Example:**
+
+This exception should be raised when:
+- A ticket type that doesn't exist is requested
+- An unsupported ticket category is specified
+- Ticket type validation fails
+
+---
+
+## NotEnoughSeatError
+
+`src/domian/exceptions/not_enough_seat_error.py:1`
+
+```python
+class NotEnoughSeatError:
+    pass
+```
+
+Raised when there are insufficient seats available for a booking request.
+
+<Warning>
+This exception indicates that the event does not have enough available seats to fulfill the booking request.
+</Warning>
+
+**Usage Example:**
+
+This exception should be raised when:
+- Requested number of seats exceeds available capacity
+- Event is fully booked
+- Seat inventory check fails during booking
+
+---
+
+## UserUnverifiedError
+
+`src/domian/exceptions/user_unverified_error.py:1`
+
+```python
+class UserUnverifiedError:
+    pass
+```
+
+Raised when an unverified user attempts to perform an action that requires verification.
+
+<Warning>
+This exception indicates that the user must complete verification before proceeding with the requested operation.
+</Warning>
+
+**Usage Example:**
+
+This exception should be raised when:
+- An unverified user attempts to create a booking
+- User verification status check fails
+- Operations requiring verified user status are attempted

@@ -1,80 +1,229 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: 'Quickstart'
+description: 'Get started with TBronirovanie in under 5 minutes'
 ---
 
-## Get started in three steps
+## Welcome to TBronirovanie
 
-Get your documentation site running locally and make your first customization.
+TBronirovanie is a Python-based ticket booking system designed with clean architecture principles. This guide will help you set up your first booking workflow.
 
-### Step 1: Set up your local environment
+<Note>
+  TBronirovanie supports multiple UI interfaces (Console and GUI) and uses a flexible repository pattern for data persistence.
+</Note>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+## Quick Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the TBronirovanie repository to your local machine:
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    ```bash
+    git clone <repository-url>
+    cd TBronirovanie
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Install the required Python packages:
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash
+    pip install -r requirements.txt
+    ```
+  </Step>
 
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+  <Step title="Run the application">
+    Launch TBronirovanie with your preferred interface:
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    <CodeGroup>
+    ```bash Console UI
+    python main.py --interface console
+    ```
+    
+    ```bash GUI
+    python main.py --interface gui
+    ```
+    </CodeGroup>
+  </Step>
+</Steps>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+## Your First Booking
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+Let's walk through creating a booking programmatically using TBronirovanie's core components.
 
-### Step 3: Go live
+### 1. Initialize the Booking System
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+First, set up the booking facade with a service and repository:
 
-## Next steps
+```python
+from src.domian.services import BookingService
+from src.infrastructure.repositories.json_repository import JSONRepository
+from src.interface.facade import BookingFacade
 
-Now that you have your docs running, explore these key features:
+# Initialize components
+repository = JSONRepository()
+booking_service = BookingService()
+facade = BookingFacade(booking_service, repository)
+```
+
+### 2. Browse Available Events
+
+Retrieve all available events:
+
+```python
+# Get all events
+events = facade.get_all_events()
+
+for event in events:
+    print(f"Event: {event.name} - {event.date}")
+    print(f"Available seats: {event.available_seats}")
+```
+
+### 3. Create a User
+
+Use the UserBuilder to construct a user profile:
+
+```python
+from src.domian.builders import UserBuilder
+
+# Build a user with the builder pattern
+user = (UserBuilder()
+    .set_name("John Doe")
+    .set_passport("AB123456")
+    .set_adress("123 Main St, City")
+    .build())
+```
+
+<Warning>
+  Users must be verified before they can complete bookings. Unverified users will trigger a `UserUnverifiedError`.
+</Warning>
+
+### 4. Check Availability
+
+Before booking, verify seat availability:
+
+```python
+# Check if seats are available for an event
+event_id = "event_123"
+requested_seats = 2
+
+is_available = booking_service.check_availability(event_id, requested_seats)
+
+if is_available:
+    print("Seats are available!")
+else:
+    print("Not enough seats available")
+```
+
+### 5. Book a Ticket
+
+Create a booking using the facade:
+
+```python
+from src.domian.factories import TicketFactory
+
+try:
+    # Book tickets for an event
+    booking = facade.book_ticket_event_id(
+        event_id="event_123",
+        user=user,
+        ticket_count=2,
+        ticket_type="VIP"
+    )
+    
+    print(f"Booking successful! Booking ID: {booking.id}")
+    
+except NotEnoughSeatError:
+    print("Sorry, not enough seats available")
+except InvalidTicketTypeError:
+    print("Invalid ticket type selected")
+except UserUnverifiedError:
+    print("User must be verified to book tickets")
+```
+
+### 6. Cancel a Booking
+
+If needed, cancel an existing booking:
+
+```python
+# Cancel a booking
+booking_service.cancel_booking(booking_id="booking_456")
+print("Booking cancelled successfully")
+```
+
+## Architecture Overview
+
+TBronirovanie follows a layered architecture:
+
+<CardGroup cols={3}>
+  <Card title="Domain Layer" icon="cube">
+    Core business logic including models, services, and domain rules
+  </Card>
+  
+  <Card title="Infrastructure Layer" icon="database">
+    Data persistence with repository pattern (JSON, SQL, etc.)
+  </Card>
+  
+  <Card title="Interface Layer" icon="window">
+    User interfaces (Console UI, GUI) and facades
+  </Card>
+</CardGroup>
+
+### Core Components
+
+**Models** (`src/domian/models/`)
+- `User`: User account information
+- `Event`: Event details and availability
+- `Ticket`: Ticket information and types
+- `Booking`: Booking records
+
+**Services** (`src/domian/services.py`)
+- `BookingService`: Core booking operations
+  - `create_booking()`: Create new bookings
+  - `cancel_booking()`: Cancel existing bookings
+  - `check_availability()`: Verify seat availability
+
+**Patterns**
+- `UserBuilder`: Builder pattern for user creation
+- `TicketFactory`: Factory pattern for ticket instantiation
+- `BookingFacade`: Simplified interface for booking operations
+
+## Exception Handling
+
+TBronirovanie includes custom exceptions for common scenarios:
+
+```python
+from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
+from src.domian.exceptions.user_unverified_error import UserUnverifiedError
+
+# Always wrap booking operations in try-except blocks
+try:
+    booking = facade.book_ticket_event_id(...)
+except (InvalidTicketTypeError, NotEnoughSeatError, UserUnverifiedError) as e:
+    # Handle booking errors appropriately
+    print(f"Booking failed: {str(e)}")
+```
+
+## Next Steps
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Installation Guide" icon="download" href="/installation">
+    Detailed installation instructions and requirements
+  </Card>
+  
+  <Card title="API Reference" icon="code" href="/api/models">
+    Complete API documentation for all components
+  </Card>
+  
+  <Card title="UI Interfaces" icon="desktop" href="/api/ui-implementations">
+    Learn about Console and GUI interfaces
+  </Card>
+  
+  <Card title="Repository Setup" icon="database" href="/api/repositories">
+    Configure data persistence with repositories
+  </Card>
 </CardGroup>
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  Need help? The TBronirovanie system is designed to be extensible. You can implement custom UI interfaces by extending `BaseUI` or create custom repositories by extending `BaseRepository`.
 </Note>

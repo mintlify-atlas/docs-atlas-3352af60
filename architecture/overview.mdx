@@ -1,0 +1,158 @@
+---
+title: 'Architecture Overview'
+description: 'Understanding the three-layer clean architecture of TBronirovanie'
+---
+
+## Introduction
+
+TBronirovanie follows a **clean architecture** pattern with clear separation of concerns across three distinct layers. This architecture ensures maintainability, testability, and scalability by enforcing dependency rules and isolating business logic from external concerns.
+
+<Note>
+  The architecture follows the dependency rule: outer layers depend on inner layers, but inner layers never depend on outer layers.
+</Note>
+
+## Architecture Layers
+
+<CardGroup cols={3}>
+  <Card title="Domain Layer" icon="cube" href="/architecture/domain-layer">
+    Core business logic, models, and rules
+  </Card>
+  <Card title="Infrastructure Layer" icon="server" href="/architecture/infrastructure-layer">
+    Data persistence and external services
+  </Card>
+  <Card title="Interface Layer" icon="window" href="/architecture/interface-layer">
+    User interfaces and application facade
+  </Card>
+</CardGroup>
+
+## Layer Structure
+
+```
+src/
+├── domian/                    # Domain Layer (Core Business Logic)
+│   ├── models/                # Business entities
+│   │   ├── booking.py
+│   │   ├── event.py
+│   │   ├── ticket.py
+│   │   └── user.py
+│   ├── exceptions/            # Domain-specific exceptions
+│   │   ├── invalid_ticket_type_error.py
+│   │   ├── not_enough_seat_error.py
+│   │   └── user_unverified_error.py
+│   ├── services.py            # Business logic services
+│   ├── builders.py            # Object construction patterns
+│   └── factories.py           # Object creation patterns
+│
+├── infrastructure/            # Infrastructure Layer
+│   ├── repositories/          # Data persistence
+│   │   ├── base_repository.py
+│   │   └── json_repository.py
+│   └── logger.py              # Logging configuration
+│
+└── interface/                 # Interface Layer
+    ├── facade.py              # Simplified API for clients
+    ├── base_ui.py             # Abstract UI interface
+    ├── console_ui.py          # Terminal-based UI
+    └── gui_ui.py              # Tkinter-based GUI
+```
+
+## Dependency Flow
+
+The architecture enforces strict dependency rules:
+
+```mermaid
+graph TD
+    A[Interface Layer] --> B[Domain Layer]
+    C[Infrastructure Layer] --> B
+    B --> D[Pure Python / Standard Library]
+    
+    style B fill:#4CAF50
+    style A fill:#2196F3
+    style C fill:#FF9800
+```
+
+<Accordion title="Understanding the Dependency Rule">
+  **Inner layers are independent:**
+  - The Domain Layer has no dependencies on outer layers
+  - It contains pure business logic and can be tested in isolation
+  
+  **Outer layers depend inward:**
+  - Interface Layer depends on Domain Layer for business logic
+  - Infrastructure Layer implements interfaces defined by Domain Layer
+  - Both Interface and Infrastructure layers are replaceable without affecting core business logic
+</Accordion>
+
+## Communication Between Layers
+
+### Interface → Domain
+The Interface Layer interacts with Domain Layer through:
+- **BookingFacade** (`src/interface/facade.py:1`) - Provides simplified methods for UI components
+- **BookingService** (`src/domian/services.py:1`) - Executes business operations
+
+### Domain → Infrastructure
+The Domain Layer defines contracts that Infrastructure implements:
+- **BaseRepository** (`src/infrastructure/repositories/base_repository.py:1`) - Abstract repository interface
+- **JSONRepository** (`src/infrastructure/repositories/json_repository.py:3`) - Concrete JSON-based implementation
+
+## Key Design Patterns
+
+<CardGroup cols={2}>
+  <Card title="Facade Pattern" icon="layer-group">
+    **BookingFacade** simplifies complex subsystem interactions for UI components
+  </Card>
+  <Card title="Repository Pattern" icon="database">
+    **BaseRepository** abstracts data access, allowing multiple storage implementations
+  </Card>
+  <Card title="Builder Pattern" icon="hammer">
+    **UserBuilder** constructs complex User objects step-by-step
+  </Card>
+  <Card title="Factory Pattern" icon="industry">
+    **TicketFactory** centralizes Ticket object creation logic
+  </Card>
+</CardGroup>
+
+## Benefits of This Architecture
+
+### Separation of Concerns
+Each layer has a single, well-defined responsibility:
+- **Domain**: Business rules and logic
+- **Infrastructure**: Technical implementation details
+- **Interface**: User interaction and presentation
+
+### Testability
+```python
+# Domain logic can be tested without UI or database
+from src.domian.services import BookingService
+
+service = BookingService()
+result = service.check_availability(event_id, ticket_count)
+```
+
+### Flexibility
+You can easily swap implementations:
+- Replace ConsoleUI with GUIUI without changing business logic
+- Switch from JSONRepository to DatabaseRepository without modifying services
+
+### Maintainability
+Changes are localized to specific layers:
+- UI changes don't affect business logic
+- Database schema changes don't impact domain models
+- Business rule changes don't require UI updates
+
+<Note>
+  This architecture makes TBronirovanie easy to extend, test, and maintain as the system grows in complexity.
+</Note>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Domain Layer" icon="book" href="/architecture/domain-layer">
+    Explore business logic and models
+  </Card>
+  <Card title="Infrastructure Layer" icon="book" href="/architecture/infrastructure-layer">
+    Learn about data persistence
+  </Card>
+  <Card title="Interface Layer" icon="book" href="/architecture/interface-layer">
+    Understand user interfaces
+  </Card>
+</CardGroup>

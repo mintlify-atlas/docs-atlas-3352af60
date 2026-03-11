@@ -1,0 +1,517 @@
+---
+title: 'Error Handling'
+description: 'Learn how to handle custom exceptions in TBronirovanie'
+icon: 'triangle-exclamation'
+---
+
+## Overview
+
+TBronirovanie uses custom exceptions to handle booking-specific errors gracefully. This guide covers all three custom exceptions and best practices for error handling.
+
+## Custom Exceptions
+
+The system defines three domain-specific exceptions:
+
+<CardGroup cols={3}>
+  <Card title="InvalidTicketTypeError" icon="ticket-simple">
+    Raised when an invalid ticket type is requested
+  </Card>
+  
+  <Card title="NotEnoughSeatError" icon="chair">
+    Raised when insufficient seats are available
+  </Card>
+  
+  <Card title="UserUnverifiedError" icon="user-xmark">
+    Raised when an unverified user attempts to book
+  </Card>
+</CardGroup>
+
+## Exception Classes
+
+All custom exceptions are located in `src/domian/exceptions/`:
+
+### InvalidTicketTypeError
+
+Location: src/domian/exceptions/invalid_ticket_type_error.py:1
+
+```python
+from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+
+# Raised when requesting non-existent ticket type
+class InvalidTicketTypeError(Exception):
+    """Raised when an invalid ticket type is specified."""
+    pass
+```
+
+**Common scenarios:**
+- Ticket type doesn't exist for the event
+- Misspelled ticket type name
+- Ticket type has been discontinued
+
+### NotEnoughSeatError
+
+Location: src/domian/exceptions/not_enough_seat_error.py:1
+
+```python
+from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
+
+# Raised when insufficient seats available
+class NotEnoughSeatError(Exception):
+    """Raised when there are not enough seats available."""
+    pass
+```
+
+**Common scenarios:**
+- Event is sold out
+- Requested quantity exceeds available seats
+- Race condition where seats were booked by another user
+
+### UserUnverifiedError
+
+Location: src/domian/exceptions/user_unverified_error.py:1
+
+```python
+from src.domian.exceptions.user_unverified_error import UserUnverifiedError
+
+# Raised when user is not verified
+class UserUnverifiedError(Exception):
+    """Raised when an unverified user attempts to book tickets."""
+    pass
+```
+
+**Common scenarios:**
+- User hasn't completed verification process
+- Verification has expired
+- Required documents not submitted
+
+## Handling Exceptions
+
+### Basic Exception Handling
+
+<Steps>
+  <Step title="Import Required Exceptions">
+    ```python
+    from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+    from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
+    from src.domian.exceptions.user_unverified_error import UserUnverifiedError
+    ```
+  </Step>
+
+  <Step title="Wrap Booking Logic in Try-Except">
+    ```python
+    from src.domian.services import BookingService
+
+    service = BookingService()
+
+    try:
+        booking = service.create_booking(
+            user=user,
+            event_id="evt_001",
+            tickets=tickets
+        )
+        print(f"Booking successful: {booking.id}")
+    except InvalidTicketTypeError as e:
+        print(f"Invalid ticket type: {e}")
+    except NotEnoughSeatError as e:
+        print(f"Insufficient seats: {e}")
+    except UserUnverifiedError as e:
+        print(f"User verification required: {e}")
+    ```
+  </Step>
+
+  <Step title="Implement Recovery Logic">
+    ```python
+    try:
+        booking = service.create_booking(user, event_id, tickets)
+    except NotEnoughSeatError:
+        # Offer alternative ticket type or date
+        print("Would you like to book a different ticket type?")
+        # Implement fallback logic
+    ```
+  </Step>
+</Steps>
+
+## Complete Error Handling Example
+
+<CodeGroup>
+
+```python robust_booking.py
+from src.domian.services import BookingService
+from src.domian.factories import TicketFactory
+from src.domian.builders import UserBuilder
+from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
+from src.domian.exceptions.user_unverified_error import UserUnverifiedError
+from src.infrastructure.repositories.json_repository import JSONRepository
+import logging
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+class BookingHandler:
+    """Handles booking operations with comprehensive error handling."""
+    
+    def __init__(self):
+        self.service = BookingService()
+        self.repository = JSONRepository()
+        self.ticket_factory = TicketFactory()
+    
+    def book_with_error_handling(self, event_id, user_info, ticket_type, quantity):
+        """
+        Book tickets with full error handling and recovery.
+        
+        Returns:
+            tuple: (success: bool, booking_or_error: Booking|str)
+        """
+        try:
+            # Build user
+            user_builder = UserBuilder()
+            user = (user_builder
+                .set_name(user_info["name"])
+                .set_passport(user_info["passport"])
+                .set_adress(user_info["address"])
+                .build())
+            
+            # Check user verification
+            if not user.is_verified:
+                raise UserUnverifiedError(
+                    f"User {user.name} must complete verification"
+                )
+            
+            # Load event
+            event = self.repository.load(event_id)
+            
+            # Validate ticket type
+            valid_types = [tt["type"] for tt in event.ticket_types]
+            if ticket_type not in valid_types:
+                raise InvalidTicketTypeError(
+                    f"Ticket type '{ticket_type}' not available. "
+                    f"Valid types: {', '.join(valid_types)}"
+                )
+            
+            # Check availability
+            is_available = self.service.check_availability(
+                event_id=event_id,
+                seats=quantity,
+                ticket_type=ticket_type
+            )
+            
+            if not is_available:
+                raise NotEnoughSeatError(
+                    f"Only {event.available_seats} seats available, "
+                    f"but {quantity} requested"
+                )
+            
+            # Get ticket price
+            ticket_price = next(
+                (tt["price"] for tt in event.ticket_types if tt["type"] == ticket_type),
+                None
+            )
+            
+            # Create tickets
+            tickets = [
+                self.ticket_factory.create_ticket(
+                    event_id=event_id,
+                    ticket_type=ticket_type,
+                    seat_number=f"SEAT-{i+1}",
+                    price=ticket_price
+                )
+                for i in range(quantity)
+            ]
+            
+            # Create booking
+            booking = self.service.create_booking(
+                user=user,
+                event_id=event_id,
+                tickets=tickets
+            )
+            
+            # Save booking
+            self.repository.save(booking)
+            
+            logger.info(f"Booking {booking.id} created successfully")
+            return True, booking
+            
+        except UserUnverifiedError as e:
+            logger.error(f"User verification error: {e}")
+            return False, f"VERIFICATION_REQUIRED: {str(e)}"
+            
+        except InvalidTicketTypeError as e:
+            logger.error(f"Invalid ticket type: {e}")
+            return False, f"INVALID_TICKET_TYPE: {str(e)}"
+            
+        except NotEnoughSeatError as e:
+            logger.error(f"Insufficient seats: {e}")
+            return False, f"INSUFFICIENT_SEATS: {str(e)}"
+            
+        except Exception as e:
+            logger.exception(f"Unexpected error during booking: {e}")
+            return False, f"SYSTEM_ERROR: An unexpected error occurred"
+    
+    def book_with_fallback(self, event_id, user_info, preferred_type, quantity):
+        """
+        Attempt booking with fallback to alternative ticket types.
+        """
+        # Try preferred type first
+        success, result = self.book_with_error_handling(
+            event_id, user_info, preferred_type, quantity
+        )
+        
+        if success:
+            return result
+        
+        # If not enough seats, try alternative types
+        if "INSUFFICIENT_SEATS" in result:
+            logger.info("Attempting fallback to alternative ticket types")
+            
+            # Get all ticket types for the event
+            event = self.repository.load(event_id)
+            alternative_types = [
+                tt["type"] for tt in event.ticket_types 
+                if tt["type"] != preferred_type
+            ]
+            
+            for alt_type in alternative_types:
+                logger.info(f"Trying {alt_type} tickets...")
+                success, result = self.book_with_error_handling(
+                    event_id, user_info, alt_type, quantity
+                )
+                
+                if success:
+                    logger.info(f"Successfully booked {alt_type} tickets")
+                    return result
+            
+            logger.error("All ticket types exhausted")
+            return None
+        
+        return None
+
+# Usage example
+if __name__ == "__main__":
+    handler = BookingHandler()
+    
+    user_data = {
+        "name": "Sarah Williams",
+        "passport": "CA456789123",
+        "address": "100 Queen Street, Toronto, ON"
+    }
+    
+    # Attempt booking with fallback
+    success, result = handler.book_with_error_handling(
+        event_id="evt_001",
+        user_info=user_data,
+        ticket_type="VIP",
+        quantity=2
+    )
+    
+    if success:
+        print(f"✓ Booking ID: {result.id}")
+        print(f"  Total: ${result.total_amount:.2f}")
+    else:
+        print(f"✗ Booking failed: {result}")
+```
+
+```python ui_error_handler.py
+from src.interface.base_ui import BaseUI
+from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
+from src.domian.exceptions.user_unverified_error import UserUnverifiedError
+
+class ErrorHandlingUI(BaseUI):
+    """UI implementation with user-friendly error handling."""
+    
+    def handle_booking_error(self, error):
+        """Display user-friendly error messages."""
+        if isinstance(error, UserUnverifiedError):
+            self.show_error(
+                "Account Verification Required",
+                "Please verify your account before booking tickets. \n"
+                "Check your email for verification instructions."
+            )
+            return "VERIFICATION_NEEDED"
+            
+        elif isinstance(error, InvalidTicketTypeError):
+            self.show_error(
+                "Invalid Ticket Selection",
+                f"The selected ticket type is not available. \n{str(error)}"
+            )
+            return "INVALID_SELECTION"
+            
+        elif isinstance(error, NotEnoughSeatError):
+            self.show_error(
+                "Seats Unavailable",
+                "Sorry, not enough seats available for your request. \n"
+                "Please select fewer tickets or a different event."
+            )
+            return "INSUFFICIENT_INVENTORY"
+            
+        else:
+            self.show_error(
+                "Booking Error",
+                "An unexpected error occurred. Please try again later."
+            )
+            return "UNKNOWN_ERROR"
+    
+    def attempt_booking(self, booking_func, *args, **kwargs):
+        """Wrapper to handle booking with error display."""
+        try:
+            result = booking_func(*args, **kwargs)
+            self.show_message(
+                "Success!",
+                f"Your booking has been confirmed. \n"
+                f"Booking ID: {result.id}"
+            )
+            return result
+        except (UserUnverifiedError, InvalidTicketTypeError, NotEnoughSeatError) as e:
+            return self.handle_booking_error(e)
+```
+
+</CodeGroup>
+
+## Error Recovery Strategies
+
+### Strategy 1: Fallback Options
+
+```python
+def book_with_alternatives(service, event_id, user, quantity):
+    """Try booking with fallback ticket types."""
+    ticket_types = ["VIP", "Standard", "Economy"]
+    
+    for ticket_type in ticket_types:
+        try:
+            booking = service.create_booking(user, event_id, ticket_type, quantity)
+            print(f"Booked {ticket_type} tickets")
+            return booking
+        except InvalidTicketTypeError:
+            continue  # Try next type
+        except NotEnoughSeatError:
+            quantity -= 1  # Try with fewer seats
+            if quantity == 0:
+                raise
+    
+    raise NotEnoughSeatError("Unable to book any tickets")
+```
+
+### Strategy 2: Partial Booking
+
+```python
+def partial_booking(service, event_id, user, requested_quantity, ticket_type):
+    """Book as many tickets as available."""
+    try:
+        # Try full quantity first
+        return service.create_booking(user, event_id, ticket_type, requested_quantity)
+    except NotEnoughSeatError:
+        # Try progressively fewer tickets
+        for qty in range(requested_quantity - 1, 0, -1):
+            try:
+                booking = service.create_booking(user, event_id, ticket_type, qty)
+                print(f"Partial booking: {qty}/{requested_quantity} tickets")
+                return booking
+            except NotEnoughSeatError:
+                continue
+        
+        raise NotEnoughSeatError("No seats available")
+```
+
+### Strategy 3: User Guidance
+
+```python
+def guided_booking(service, repository, event_id, user):
+    """Guide user through valid options."""
+    try:
+        event = repository.load(event_id)
+        
+        # Show available options
+        print(f"Available tickets for {event.name}:")
+        for tt in event.ticket_types:
+            if tt["quantity"] > 0:
+                print(f"  - {tt['type']}: ${tt['price']} ({tt['quantity']} available)")
+        
+        # Get user choice
+        ticket_type = input("Select ticket type: ")
+        quantity = int(input("Number of tickets: "))
+        
+        # Attempt booking
+        booking = service.create_booking(user, event_id, ticket_type, quantity)
+        return booking
+        
+    except InvalidTicketTypeError:
+        print("Invalid selection. Please choose from available types.")
+        return guided_booking(service, repository, event_id, user)
+    except NotEnoughSeatError as e:
+        print(f"Error: {e}")
+        print("Please select fewer tickets.")
+        return guided_booking(service, repository, event_id, user)
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Specific Exception Handling" icon="crosshairs">
+    Catch specific exceptions rather than generic `Exception` for better error recovery
+  </Card>
+  
+  <Card title="User-Friendly Messages" icon="comment">
+    Translate technical errors into clear, actionable messages for end users
+  </Card>
+  
+  <Card title="Logging" icon="file-lines">
+    Log all exceptions with context for debugging and monitoring
+  </Card>
+  
+  <Card title="Graceful Degradation" icon="arrows-turn-to-dots">
+    Implement fallback strategies when primary booking options fail
+  </Card>
+</CardGroup>
+
+<Warning>
+  Always validate input before attempting operations to minimize exceptions. Prevention is better than handling.
+</Warning>
+
+## Testing Error Handling
+
+```python
+import unittest
+from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
+from src.domian.exceptions.user_unverified_error import UserUnverifiedError
+
+class TestErrorHandling(unittest.TestCase):
+    
+    def test_invalid_ticket_type_raised(self):
+        """Test that InvalidTicketTypeError is raised correctly."""
+        with self.assertRaises(InvalidTicketTypeError):
+            # Attempt to book invalid ticket type
+            service.create_booking(user, event_id, "NonExistent", 2)
+    
+    def test_not_enough_seats_raised(self):
+        """Test that NotEnoughSeatError is raised correctly."""
+        with self.assertRaises(NotEnoughSeatError):
+            # Attempt to book more seats than available
+            service.create_booking(user, event_id, "VIP", 10000)
+    
+    def test_user_unverified_raised(self):
+        """Test that UserUnverifiedError is raised correctly."""
+        unverified_user = User()
+        unverified_user.is_verified = False
+        
+        with self.assertRaises(UserUnverifiedError):
+            service.create_booking(unverified_user, event_id, "Standard", 2)
+```
+
+## Related Resources
+
+<CardGroup cols={3}>
+  <Card title="Creating Events" icon="calendar-plus" href="/guides/creating-events">
+    Set up events to avoid configuration errors
+  </Card>
+  
+  <Card title="Booking Tickets" icon="ticket" href="/guides/booking-tickets">
+    Learn the complete booking workflow
+  </Card>
+  
+  <Card title="Extending UI" icon="palette" href="/guides/extending-ui">
+    Build error-aware user interfaces
+  </Card>
+</CardGroup>

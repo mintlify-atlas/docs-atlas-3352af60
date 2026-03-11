@@ -1,0 +1,222 @@
+---
+title: 'Booking Workflow'
+description: 'Understanding the complete ticket booking process from event creation to booking confirmation'
+---
+
+## Overview
+
+The TBronirovanie booking workflow orchestrates the entire lifecycle of ticket reservations, from event creation through booking confirmation. The system ensures data integrity, seat availability, and user verification at each step.
+
+## Core Components
+
+The booking workflow relies on three primary components:
+
+- **BookingService** - Core business logic for booking operations (src/domian/services.py:1)
+- **BookingFacade** - Simplified interface for client applications (src/interface/facade.py:1)
+- **Booking** - Domain model representing a ticket reservation (src/domian/models/booking.py:1)
+
+## Workflow Steps
+
+<Steps>
+  <Step title="Event Discovery">
+    Users browse available events through the `BookingFacade`:
+    
+    ```python
+    facade = BookingFacade(bookingService, repository)
+    events = facade.get_all_events()
+    ```
+    
+    The facade retrieves all active events from the repository, providing a simplified interface for the underlying complexity.
+  </Step>
+
+  <Step title="Availability Check">
+    Before booking, the system validates seat availability:
+    
+    ```python
+    class BookingService:
+        def check_availability(self, event_id, ticket_type, quantity):
+            # Verifies sufficient seats exist for the requested ticket type
+            # Raises NotEnoughSeatError if unavailable
+            pass
+    ```
+    
+    <Info>
+      The availability check prevents overbooking by validating seat counts before processing the reservation.
+    </Info>
+  </Step>
+
+  <Step title="User Verification">
+    The system verifies the user is authorized to complete bookings:
+    
+    ```python
+    # User must be verified before booking
+    if not user.is_verified:
+        raise UserUnverifiedError("User must be verified to book tickets")
+    ```
+    
+    <Note>
+      See [User Management](/concepts/user-management) for details on the verification process.
+    </Note>
+  </Step>
+
+  <Step title="Booking Creation">
+    The `BookingService` creates the booking record:
+    
+    ```python
+    class BookingService:
+        def create_booking(self, user, event, tickets):
+            # Creates a new Booking instance
+            # Updates seat availability
+            # Persists to repository
+            # Returns booking confirmation
+            pass
+    ```
+  </Step>
+
+  <Step title="Confirmation">
+    Upon successful booking, the system returns a `Booking` object containing:
+    - Booking ID
+    - User information
+    - Event details
+    - Ticket information
+    - Booking timestamp
+  </Step>
+</Steps>
+
+## Complete Booking Example
+
+```python
+from src.domian.services import BookingService
+from src.interface.facade import BookingFacade
+from src.domian.builders import UserBuilder
+from src.domian.factories import TicketFactory
+
+# Initialize the facade
+facade = BookingFacade(bookingService, repository)
+
+# Create a verified user
+user = (UserBuilder()
+    .set_name("John Doe")
+    .set_passport("AB123456")
+    .set_adress("123 Main St")
+    .build())
+
+# Get available events
+events = facade.get_all_events()
+event = events[0]
+
+# Check availability
+booking_service.check_availability(event.id, "VIP", 2)
+
+# Create tickets
+tickets = TicketFactory.create_ticket("VIP", 2)
+
+# Complete the booking
+booking = facade.book_ticket_event_id(
+    event_id=event.id,
+    user=user,
+    tickets=tickets
+)
+```
+
+## Error Handling
+
+The booking workflow includes comprehensive error handling:
+
+<Accordion title="NotEnoughSeatError">
+  Raised when requested seats exceed availability:
+  
+  ```python
+  from src.domian.exceptions.not_enough_seat_error import NotEnoughSeatError
+  
+  try:
+      booking_service.check_availability(event_id, "VIP", 100)
+  except NotEnoughSeatError as e:
+      print(f"Insufficient seats: {e}")
+  ```
+  
+  **When it occurs:**
+  - Requested quantity exceeds available seats
+  - Event is sold out
+  - Concurrent bookings depleted inventory
+</Accordion>
+
+<Accordion title="UserUnverifiedError">
+  Raised when an unverified user attempts to book:
+  
+  ```python
+  from src.domian.exceptions.user_unverified_error import UserUnverifiedError
+  
+  try:
+      booking_service.create_booking(unverified_user, event, tickets)
+  except UserUnverifiedError as e:
+      print(f"User verification required: {e}")
+  ```
+  
+  **Resolution:**
+  - Complete user verification process
+  - Provide required documentation (passport, address)
+</Accordion>
+
+<Accordion title="InvalidTicketTypeError">
+  Raised when requesting an invalid ticket type:
+  
+  ```python
+  from src.domian.exceptions.invalid_ticket_type_error import InvalidTicketTypeError
+  
+  try:
+      tickets = TicketFactory.create_ticket("INVALID_TYPE", 2)
+  except InvalidTicketTypeError as e:
+      print(f"Invalid ticket type: {e}")
+  ```
+  
+  **Valid ticket types:**
+  - Standard
+  - VIP
+  - Student
+  - Senior
+</Accordion>
+
+## Cancellation Workflow
+
+Bookings can be cancelled through the `BookingService`:
+
+```python
+class BookingService:
+    def cancel_booking(self, booking_id):
+        # Retrieves booking from repository
+        # Releases reserved seats back to inventory
+        # Updates booking status to cancelled
+        # Persists changes
+        pass
+```
+
+<Note>
+  Cancelled bookings return seats to the event's available inventory, making them available for other users.
+</Note>
+
+## Best Practices
+
+<Steps>
+  <Step title="Always Check Availability">
+    Verify seat availability before attempting to create a booking to provide better user experience.
+  </Step>
+
+  <Step title="Handle Exceptions Gracefully">
+    Implement try-catch blocks around booking operations to handle `NotEnoughSeatError`, `UserUnverifiedError`, and `InvalidTicketTypeError`.
+  </Step>
+
+  <Step title="Use the Facade Pattern">
+    Prefer `BookingFacade` over direct `BookingService` access for simplified client integration.
+  </Step>
+
+  <Step title="Verify Users Early">
+    Complete user verification before allowing access to the booking interface.
+  </Step>
+</Steps>
+
+## Related Concepts
+
+- [Event Management](/concepts/event-management) - Creating and managing events
+- [User Management](/concepts/user-management) - User verification and builder pattern
+- [Ticket Types](/concepts/ticket-types) - Understanding ticket categories and factory pattern

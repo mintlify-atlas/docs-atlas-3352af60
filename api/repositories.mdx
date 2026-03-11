@@ -1,0 +1,126 @@
+---
+title: 'Repositories'
+description: 'Repository pattern implementation for data persistence in TBronirovanie'
+---
+
+## Overview
+
+The repository pattern provides an abstraction layer for data persistence operations. TBronirovanie implements a base repository interface and a JSON-based implementation for file storage.
+
+---
+
+## BaseRepository
+
+Abstract base class defining the repository interface for data persistence operations.
+
+**Location:** `src/infrastructure/repositories/base_repository.py:1`
+
+### Methods
+
+<ResponseField name="save" type="method">
+  Saves data to the persistence layer.
+  
+  **Location:** `src/infrastructure/repositories/base_repository.py:2`
+  
+  **Implementation:** Must be overridden by concrete repository classes.
+</ResponseField>
+
+<ResponseField name="load" type="method">
+  Loads data from the persistence layer.
+  
+  **Location:** `src/infrastructure/repositories/base_repository.py:5`
+  
+  **Implementation:** Must be overridden by concrete repository classes.
+</ResponseField>
+
+<ResponseField name="delete" type="method">
+  Deletes data from the persistence layer.
+  
+  **Location:** `src/infrastructure/repositories/base_repository.py:8`
+  
+  **Implementation:** Must be overridden by concrete repository classes.
+</ResponseField>
+
+### Usage Example
+
+```python
+from src.infrastructure.repositories.base_repository import BaseRepository
+
+class CustomRepository(BaseRepository):
+    def save(self):
+        # Implement save logic
+        pass
+    
+    def load(self):
+        # Implement load logic
+        pass
+    
+    def delete(self):
+        # Implement delete logic
+        pass
+```
+
+---
+
+## JSONRepository
+
+Concrete implementation of BaseRepository that uses JSON files for data persistence.
+
+**Location:** `src/infrastructure/repositories/json_repository.py:3`
+
+**Inherits from:** `BaseRepository`
+
+### Class Definition
+
+```python
+from base_repository import BaseRepository
+
+class JSONRepository(BaseRepository):
+    pass
+```
+
+### Methods
+
+Inherits all methods from `BaseRepository`:
+- `save()` - Saves data to JSON files
+- `load()` - Loads data from JSON files
+- `delete()` - Deletes data from JSON files
+
+### Usage Example
+
+```python
+from src.infrastructure.repositories.json_repository import JSONRepository
+
+# Initialize the repository
+repository = JSONRepository()
+
+# Save data
+repository.save()
+
+# Load data
+data = repository.load()
+
+# Delete data
+repository.delete()
+```
+
+---
+
+## Design Pattern
+
+The repository pattern separates data access logic from business logic:
+
+1. **BaseRepository** defines the contract (interface) for all repositories
+2. **JSONRepository** provides a concrete implementation for JSON file storage
+3. Additional implementations can be added (e.g., DatabaseRepository, XMLRepository) by extending BaseRepository
+
+### Benefits
+
+- **Abstraction:** Business logic doesn't need to know how data is stored
+- **Flexibility:** Easy to swap storage implementations
+- **Testability:** Can mock repositories for unit testing
+- **Maintainability:** Changes to storage logic are isolated
+
+<Info>
+  The repository pattern allows TBronirovanie to easily switch between different storage mechanisms without changing business logic.
+</Info>

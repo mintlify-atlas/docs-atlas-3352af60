@@ -1,97 +1,62 @@
 ---
 title: "Introduction"
-description: "Welcome to the new home for your documentation"
+description: "A Python-based ticket booking system with clean architecture and flexible UI interfaces"
 ---
 
-## Setting up
+# Welcome to TBronirovanie
 
-Get your documentation site up and running in minutes.
+TBronirovanie is a comprehensive ticket booking system built with Python, designed using clean architecture principles and domain-driven design patterns. It provides a robust foundation for managing events, tickets, bookings, and users with built-in validation and error handling.
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+## Key Features
 
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Clean Architecture" icon="layer-group">
+    Domain-driven design with clear separation between domain logic, infrastructure, and interfaces
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Flexible Booking System" icon="ticket">
+    Create and manage events, handle ticket bookings with availability checks and validation
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="User Verification" icon="user-check">
+    Built-in user verification system with passport validation and address management
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Multiple UI Options" icon="desktop">
+    Support for both console-based and GUI interfaces using the same core logic
   </Card>
-</Columns>
+  <Card title="Repository Pattern" icon="database">
+    Data persistence abstraction with JSON-based repository implementation
+  </Card>
+  <Card title="Custom Exceptions" icon="triangle-exclamation">
+    Business logic exceptions for invalid tickets, seat availability, and user verification
+  </Card>
+</CardGroup>
 
-## Create beautiful pages
+## Quick Links
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get started with TBronirovanie in minutes
+  </Card>
+  <Card title="Architecture Overview" icon="sitemap" href="/architecture/overview">
+    Understand the system's architectural design
+  </Card>
+  <Card title="Booking Workflow" icon="diagram-project" href="/concepts/booking-workflow">
+    Learn how the booking process works
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/models">
+    Explore the complete API documentation
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Architecture at a Glance
 
-## Need inspiration?
+TBronirovanie follows a three-layer architecture:
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+- **Domain Layer**: Core business logic including models (Event, Ticket, Booking, User), services, builders, and factories
+- **Infrastructure Layer**: Data persistence with repository pattern and logging infrastructure
+- **Interface Layer**: UI abstraction with console and GUI implementations using the Facade pattern
+
+This separation ensures maintainability, testability, and allows for easy extension with new features or interface types.
+
+<Note>
+  TBronirovanie is designed as an educational project demonstrating clean architecture and design patterns in Python. It provides a solid foundation that can be extended for production use.
+</Note>

@@ -1,0 +1,373 @@
+---
+title: 'User Management'
+description: 'Understanding user creation, verification, and the Builder pattern implementation'
+---
+
+## Overview
+
+User management in TBronirovanie handles user creation, verification, and authentication. The system implements the **Builder pattern** for flexible user object construction, ensuring users provide required information before booking tickets.
+
+## User Model
+
+The `User` class represents a system user:
+
+```python
+from src.domian.models.user import User
+
+class User:
+    # Domain model representing a system user
+    # Contains personal information and verification status
+    pass
+```
+
+**Location:** src/domian/models/user.py:1
+
+## User Attributes
+
+Users typically contain the following information:
+
+- **Name** - Full name of the user
+- **Passport** - Government-issued identification number
+- **Address** - Residential address
+- **Verification Status** - Whether the user is verified to book tickets
+- **User ID** - Unique identifier
+
+## Builder Pattern Implementation
+
+TBronirovanie uses the **Builder pattern** to construct `User` objects step-by-step, ensuring all required fields are provided:
+
+```python
+from src.domian.builders import UserBuilder
+
+class UserBuilder:
+    def set_name(self, name):
+        # Sets the user's full name
+        # Returns self for method chaining
+        pass
+    
+    def set_passport(self, passport):
+        # Sets the user's passport number
+        # Returns self for method chaining
+        pass
+
+    def set_adress(self, address):
+        # Sets the user's address
+        # Returns self for method chaining
+        pass
+
+    def build(self):
+        # Constructs and returns the User object
+        # Validates all required fields are set
+        pass
+```
+
+**Location:** src/domian/builders.py:1
+
+<Info>
+  The Builder pattern provides a fluent interface for constructing complex objects, making code more readable and maintainable.
+</Info>
+
+## Creating Users
+
+### Basic User Creation
+
+```python
+from src.domian.builders import UserBuilder
+
+# Create a new user using the builder
+user = (UserBuilder()
+    .set_name("Jane Smith")
+    .set_passport("CD789012")
+    .set_adress("456 Oak Avenue")
+    .build())
+```
+
+### Step-by-Step Construction
+
+```python
+# Alternative approach without method chaining
+builder = UserBuilder()
+builder.set_name("John Doe")
+builder.set_passport("AB123456")
+builder.set_adress("123 Main Street")
+
+user = builder.build()
+```
+
+<Steps>
+  <Step title="Initialize Builder">
+    Create a new `UserBuilder` instance:
+    
+    ```python
+    builder = UserBuilder()
+    ```
+  </Step>
+
+  <Step title="Set User Name">
+    Provide the user's full name:
+    
+    ```python
+    builder.set_name("John Doe")
+    ```
+  </Step>
+
+  <Step title="Set Passport Information">
+    Add government-issued identification:
+    
+    ```python
+    builder.set_passport("AB123456")
+    ```
+    
+    <Note>
+      Passport information is required for user verification.
+    </Note>
+  </Step>
+
+  <Step title="Set Address">
+    Provide residential address:
+    
+    ```python
+    builder.set_adress("123 Main Street")
+    ```
+  </Step>
+
+  <Step title="Build User Object">
+    Construct the final `User` instance:
+    
+    ```python
+    user = builder.build()
+    ```
+    
+    The `build()` method validates all required fields and returns a complete `User` object.
+  </Step>
+</Steps>
+
+## User Verification
+
+User verification is a critical security requirement. Only verified users can book tickets:
+
+```python
+from src.domian.exceptions.user_unverified_error import UserUnverifiedError
+
+class BookingService:
+    def create_booking(self, user, event, tickets):
+        # Verify user before allowing booking
+        if not user.is_verified:
+            raise UserUnverifiedError(
+                "User must be verified to complete bookings"
+            )
+        
+        # Proceed with booking creation
+        # ...
+```
+
+**Location:** src/domian/exceptions/user_unverified_error.py:1
+
+### Verification Process
+
+<Accordion title="Step 1: Submit Documentation">
+  Users must provide required documentation:
+  
+  - Valid passport or government ID
+  - Proof of address (utility bill, lease agreement)
+  - Contact information
+  
+  ```python
+  user = (UserBuilder()
+      .set_name("John Doe")
+      .set_passport("AB123456")
+      .set_adress("123 Main Street")
+      .build())
+  ```
+</Accordion>
+
+<Accordion title="Step 2: Verification Review">
+  System administrators review submitted documentation:
+  
+  - Validate passport authenticity
+  - Verify address information
+  - Confirm contact details
+  
+  This process may be automated or manual depending on implementation.
+</Accordion>
+
+<Accordion title="Step 3: Approval">
+  Once verified, the user's account is activated:
+  
+  ```python
+  user.is_verified = True
+  repository.update_user(user)
+  ```
+  
+  Verified users can now proceed with ticket bookings.
+</Accordion>
+
+<Accordion title="Step 4: Rejection">
+  If verification fails:
+  
+  - User is notified of specific issues
+  - User can resubmit corrected information
+  - Account remains unverified until issues are resolved
+</Accordion>
+
+## Error Handling
+
+### UserUnverifiedError
+
+Raised when an unverified user attempts to book tickets:
+
+```python
+from src.domian.exceptions.user_unverified_error import UserUnverifiedError
+
+try:
+    booking = booking_service.create_booking(user, event, tickets)
+except UserUnverifiedError as e:
+    print("Please complete user verification before booking.")
+    print(f"Error: {e}")
+    # Redirect to verification flow
+```
+
+**When it occurs:**
+- User account exists but is not verified
+- Required documentation is missing
+- Verification is pending review
+
+**Resolution:**
+- Complete the verification process
+- Submit required documentation
+- Wait for administrator approval
+
+## Builder Pattern Benefits
+
+The Builder pattern provides several advantages for user creation:
+
+<Accordion title="Readable Code">
+  Method chaining creates self-documenting code:
+  
+  ```python
+  # Clear and readable
+  user = (UserBuilder()
+      .set_name("Jane Smith")
+      .set_passport("CD789012")
+      .set_adress("456 Oak Avenue")
+      .build())
+  ```
+  
+  versus traditional constructor:
+  
+  ```python
+  # Less clear what parameters mean
+  user = User("Jane Smith", "CD789012", "456 Oak Avenue")
+  ```
+</Accordion>
+
+<Accordion title="Flexible Construction">
+  Build users in any order:
+  
+  ```python
+  user = (UserBuilder()
+      .set_passport("AB123456")  # Order doesn't matter
+      .set_adress("123 Main St")
+      .set_name("John Doe")
+      .build())
+  ```
+</Accordion>
+
+<Accordion title="Validation at Build Time">
+  The `build()` method can validate all required fields are set:
+  
+  ```python
+  builder = UserBuilder()
+  builder.set_name("John Doe")
+  # Missing passport and address
+  
+  user = builder.build()  # Could raise validation error
+  ```
+</Accordion>
+
+<Accordion title="Immutable Objects">
+  Once built, User objects can be immutable:
+  
+  ```python
+  user = builder.build()
+  # User object is now immutable
+  # Changes require building a new instance
+  ```
+</Accordion>
+
+## Integration with Booking Workflow
+
+Users integrate seamlessly with the booking workflow:
+
+```python
+from src.domian.builders import UserBuilder
+from src.domian.factories import TicketFactory
+from src.interface.facade import BookingFacade
+
+# Step 1: Create and verify user
+user = (UserBuilder()
+    .set_name("John Doe")
+    .set_passport("AB123456")
+    .set_adress("123 Main Street")
+    .build())
+
+# Ensure user is verified
+if not user.is_verified:
+    print("Please complete verification first")
+    exit()
+
+# Step 2: Get events
+events = facade.get_all_events()
+event = events[0]
+
+# Step 3: Create tickets
+tickets = TicketFactory.create_ticket("VIP", 2)
+
+# Step 4: Complete booking
+booking = facade.book_ticket_event_id(
+    event_id=event.id,
+    user=user,
+    tickets=tickets
+)
+```
+
+## Best Practices
+
+<Steps>
+  <Step title="Use Method Chaining">
+    Leverage the fluent interface for readable code:
+    
+    ```python
+    user = (UserBuilder()
+        .set_name("John Doe")
+        .set_passport("AB123456")
+        .set_adress("123 Main St")
+        .build())
+    ```
+  </Step>
+
+  <Step title="Verify Users Early">
+    Complete user verification before allowing access to booking features.
+  </Step>
+
+  <Step title="Handle Unverified Users Gracefully">
+    Catch `UserUnverifiedError` and guide users through the verification process:
+    
+    ```python
+    try:
+        booking = create_booking(user, event, tickets)
+    except UserUnverifiedError:
+        redirect_to_verification_page()
+    ```
+  </Step>
+
+  <Step title="Validate at Build Time">
+    Ensure the `build()` method validates all required fields are provided.
+  </Step>
+</Steps>
+
+## Related Concepts
+
+- [Booking Workflow](/concepts/booking-workflow) - Complete booking process requiring verified users
+- [Event Management](/concepts/event-management) - Events that users can book
+- [Ticket Types](/concepts/ticket-types) - Tickets created for user bookings

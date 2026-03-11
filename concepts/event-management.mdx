@@ -1,0 +1,294 @@
+---
+title: 'Event Management'
+description: 'Creating, managing, and querying events in the TBronirovanie system'
+---
+
+## Overview
+
+Event management is the foundation of the TBronirovanie booking system. Events represent bookable occasions (concerts, conferences, sports games) with associated metadata, pricing, and seat inventory.
+
+## Event Model
+
+The `Event` class is the core domain model for event data:
+
+```python
+from src.domian.models.event import Event
+
+class Event:
+    # Domain model representing a bookable event
+    # Stores event metadata, dates, and seat inventory
+    pass
+```
+
+**Location:** src/domian/models/event.py:1
+
+## Event Attributes
+
+While the Event class follows a minimalist design, it typically contains:
+
+- **Event ID** - Unique identifier
+- **Name** - Event title
+- **Description** - Detailed event information
+- **Date/Time** - When the event occurs
+- **Venue** - Location details
+- **Seat Inventory** - Available seats by ticket type
+- **Pricing** - Cost per ticket category
+
+## Retrieving Events
+
+The `BookingFacade` provides the primary interface for accessing events:
+
+```python
+from src.interface.facade import BookingFacade
+
+class BookingFacade:
+    def __init__(self, bookingService, repository):
+        self.booking_service = bookingService
+        self.repository = repository
+    
+    def get_all_events(self):
+        # Retrieves all available events from the repository
+        # Returns list of Event objects
+        pass
+```
+
+**Location:** src/interface/facade.py:1
+
+### Usage Example
+
+```python
+from src.interface.facade import BookingFacade
+from src.domian.services import BookingService
+from src.infrastructure.repositories.json_repository import JsonRepository
+
+# Initialize dependencies
+repository = JsonRepository()
+booking_service = BookingService()
+
+# Create facade
+facade = BookingFacade(booking_service, repository)
+
+# Get all events
+events = facade.get_all_events()
+
+for event in events:
+    print(f"Event: {event.name}")
+    print(f"Date: {event.date}")
+    print(f"Available seats: {event.available_seats}")
+```
+
+## Event Creation Workflow
+
+<Steps>
+  <Step title="Define Event Details">
+    Gather all necessary event information:
+    - Event name and description
+    - Date, time, and venue
+    - Total capacity and seat categories
+    - Pricing structure
+  </Step>
+
+  <Step title="Initialize Event Object">
+    Create a new `Event` instance with the collected data:
+    
+    ```python
+    event = Event(
+        name="Summer Music Festival 2026",
+        description="Annual outdoor music festival",
+        date="2026-07-15",
+        venue="Central Park Arena",
+        capacity=5000
+    )
+    ```
+  </Step>
+
+  <Step title="Configure Seat Inventory">
+    Set up available seats by ticket type:
+    
+    ```python
+    event.seat_inventory = {
+        "Standard": 3000,
+        "VIP": 1500,
+        "Student": 500
+    }
+    ```
+  </Step>
+
+  <Step title="Persist to Repository">
+    Save the event using the repository:
+    
+    ```python
+    repository.save_event(event)
+    ```
+  </Step>
+</Steps>
+
+## Event Lifecycle
+
+<Accordion title="Active Events">
+  Events that are currently available for booking:
+  
+  - Published and visible to users
+  - Have available seat inventory
+  - Date is in the future
+  - Returned by `get_all_events()`
+</Accordion>
+
+<Accordion title="Sold Out Events">
+  Events with zero remaining seats:
+  
+  - All ticket types are fully booked
+  - No longer available for new bookings
+  - May still appear in event listings
+  - Bookings can be cancelled to free seats
+</Accordion>
+
+<Accordion title="Past Events">
+  Events that have already occurred:
+  
+  - Date is in the past
+  - No longer bookable
+  - Maintained for historical records
+  - Used for analytics and reporting
+</Accordion>
+
+<Accordion title="Cancelled Events">
+  Events that were cancelled by organizers:
+  
+  - All existing bookings are cancelled
+  - Seats returned to inventory
+  - Users notified of cancellation
+  - Refunds processed if applicable
+</Accordion>
+
+## Repository Pattern
+
+Event data is persisted using the repository pattern, providing abstraction over data storage:
+
+```python
+from src.infrastructure.repositories.base_repository import BaseRepository
+from src.infrastructure.repositories.json_repository import JsonRepository
+
+# Base repository interface
+class BaseRepository:
+    # Abstract base for all repositories
+    # Defines standard CRUD operations
+    pass
+
+# JSON file-based implementation
+class JsonRepository(BaseRepository):
+    # Stores events in JSON files
+    # Implements BaseRepository interface
+    pass
+```
+
+**Locations:**
+- src/infrastructure/repositories/base_repository.py:1
+- src/infrastructure/repositories/json_repository.py:1
+
+<Info>
+  The repository pattern allows switching between storage backends (JSON, SQL, NoSQL) without changing business logic.
+</Info>
+
+## Event Querying
+
+### Get All Events
+
+```python
+events = facade.get_all_events()
+```
+
+Returns all active events from the repository.
+
+### Filter by Criteria
+
+```python
+# Filter events in application code
+events = facade.get_all_events()
+
+# By date
+upcoming_events = [e for e in events if e.date > datetime.now()]
+
+# By venue
+venue_events = [e for e in events if e.venue == "Central Park Arena"]
+
+# By availability
+available_events = [e for e in events if e.available_seats > 0]
+```
+
+### Get Event by ID
+
+```python
+# Retrieve specific event from repository
+event = repository.get_event_by_id(event_id)
+```
+
+## Seat Inventory Management
+
+Seat inventory is managed automatically through the booking workflow:
+
+```python
+class BookingService:
+    def check_availability(self, event_id, ticket_type, quantity):
+        # Validates sufficient seats exist
+        event = repository.get_event_by_id(event_id)
+        
+        if event.seat_inventory[ticket_type] < quantity:
+            raise NotEnoughSeatError(
+                f"Only {event.seat_inventory[ticket_type]} seats available"
+            )
+        
+        return True
+```
+
+**Location:** src/domian/services.py:8
+
+<Note>
+  Seat inventory is decremented atomically during booking creation and restored during cancellation to maintain data consistency.
+</Note>
+
+## Integration with Booking Workflow
+
+Events integrate seamlessly with the booking workflow:
+
+```python
+# Step 1: Get events
+events = facade.get_all_events()
+event = events[0]
+
+# Step 2: Check availability
+booking_service.check_availability(event.id, "VIP", 2)
+
+# Step 3: Create booking
+booking = facade.book_ticket_event_id(
+    event_id=event.id,
+    user=user,
+    tickets=tickets
+)
+```
+
+## Best Practices
+
+<Steps>
+  <Step title="Validate Event Data">
+    Ensure all required fields are populated before persisting events to the repository.
+  </Step>
+
+  <Step title="Use Repository Abstraction">
+    Access events through the repository interface rather than direct storage access.
+  </Step>
+
+  <Step title="Check Availability">
+    Always verify seat availability before presenting booking options to users.
+  </Step>
+
+  <Step title="Handle Concurrency">
+    Implement proper locking mechanisms to prevent race conditions during high-demand events.
+  </Step>
+</Steps>
+
+## Related Concepts
+
+- [Booking Workflow](/concepts/booking-workflow) - Complete booking process
+- [Ticket Types](/concepts/ticket-types) - Ticket categories and factory pattern
+- [User Management](/concepts/user-management) - User verification for bookings

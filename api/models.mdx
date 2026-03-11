@@ -1,0 +1,76 @@
+---
+title: 'Models'
+description: 'Core domain models for the TBronirovanie ticket booking system'
+---
+
+## Overview
+
+The models module contains the core domain entities used throughout the TBronirovanie system. These classes represent the fundamental business objects for ticket booking operations.
+
+---
+
+## User
+
+`src/domian/models/user.py:1`
+
+```python
+class User:
+    pass
+```
+
+Represents a user in the ticket booking system.
+
+<Note>
+This is a base model class. The implementation follows a minimal design pattern.
+</Note>
+
+---
+
+## Event
+
+`src/domian/models/event.py:1`
+
+```python
+class Event:
+    pass
+```
+
+Represents an event that can have tickets booked for it.
+
+<Note>
+This is a base model class for event management.
+</Note>
+
+---
+
+## Ticket
+
+`src/domian/models/ticket.py:1`
+
+```python
+class Ticket:
+    pass
+```
+
+Represents a ticket for an event in the booking system.
+
+<Note>
+This is a base model class for ticket entities.
+</Note>
+
+---
+
+## Booking
+
+`src/domian/models/booking.py:1`
+
+```python
+class Booking:
+    pass
+```
+
+Represents a booking record that links users, events, and tickets together.
+
+<Note>
+This is a base model class that manages booking relationships.
+</Note>
