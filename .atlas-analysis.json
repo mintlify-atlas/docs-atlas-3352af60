@@ -1,0 +1,109 @@
+{
+  "projectType": "general",
+  "projectName": "TBronirovanie",
+  "projectDescription": "A Python-based ticket booking system with clean architecture, supporting event management, user verification, and flexible UI interfaces.",
+  "theme": "mint",
+  "primaryColor": "#3B82F6",
+  "lightColor": "#60A5FA",
+  "darkColor": "#1E40AF",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/domain-layer",
+              "architecture/infrastructure-layer",
+              "architecture/interface-layer"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/booking-workflow",
+              "concepts/event-management",
+              "concepts/user-management",
+              "concepts/ticket-types"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/creating-events",
+              "guides/booking-tickets",
+              "guides/error-handling",
+              "guides/extending-ui"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Domain",
+            "pages": [
+              "api/models",
+              "api/services",
+              "api/builders-factories",
+              "api/exceptions"
+            ]
+          },
+          {
+            "group": "Infrastructure",
+            "pages": [
+              "api/repositories",
+              "api/logging"
+            ]
+          },
+          {
+            "group": "Interface",
+            "pages": [
+              "api/facade",
+              "api/ui-implementations"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Clean architecture with domain-driven design",
+    "Flexible booking system for events and tickets",
+    "User verification and validation",
+    "Multiple UI interfaces (Console and GUI)",
+    "Repository pattern for data persistence",
+    "Custom business logic exceptions"
+  ],
+  "publicApiSurface": [
+    "BookingService.create_booking()",
+    "BookingService.cancel_booking()",
+    "BookingService.check_availability()",
+    "BookingFacade.book_ticket_event_id()",
+    "BookingFacade.get_all_events()",
+    "UserBuilder.set_name()",
+    "UserBuilder.set_passport()",
+    "UserBuilder.set_adress()",
+    "UserBuilder.build()",
+    "TicketFactory.create_ticket()",
+    "BaseRepository.save()",
+    "BaseRepository.load()",
+    "BaseRepository.delete()",
+    "BaseUI.show_menu()",
+    "BaseUI.show_events()",
+    "BaseUI.get_input()",
+    "BaseUI.show_message()",
+    "BaseUI.show_error()"
+  ]
+}
